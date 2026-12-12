@@ -1,0 +1,53 @@
+// Travessuras: modo caos. Uma ação a cada 6–14 s (8–16 no celular), às vezes uma leve junto.
+// Só roda com nada pausado (core/pausa). O botão "Acalma, Neco" pausa pelo motivo "calma" e muta.
+
+import { pausar, pausado } from "../../core/pausa.js";
+import { setMudo } from "../../engine/som.js";
+import { entre, pesado, chance } from "../../engine/rng.js";
+import { celular } from "../../engine/palco.js";
+import { ACOES, comentarJa } from "../acoes.js";
+
+let n = null;
+let calma = false;
+let rodando = false;
+
+// Comentário de vez em quando quando a pessoa marca algo.
+export function comentar() {
+  if (!n || pausado() || !chance(0.3)) return;
+  comentarJa(n);
+}
+
+async function rodar() {
+  if (!pausado() && !rodando) {
+    rodando = true;
+    try {
+      const principal = pesado(ACOES).rodar(n);
+      if (chance(0.3)) pesado(ACOES.filter((a) => a.leve)).rodar(n).catch(() => {});
+      await principal;
+    } catch (e) { console.warn(e); }
+    rodando = false;
+  }
+  proxima();
+}
+function proxima() {
+  const [a, b] = celular() ? [8, 16] : [6, 14];
+  setTimeout(rodar, entre(a, b) * 1000);
+}
+
+export function iniciar(neco) {
+  n = neco;
+  const botao = document.getElementById("acalma");
+  botao.addEventListener("click", () => {
+    calma = !calma;
+    pausar("calma", calma);
+    setMudo(calma);
+    botao.textContent = calma ? "Solta a Neco" : "Acalma, Neco";
+    botao.setAttribute("aria-pressed", calma);
+    document.body.classList.toggle("calma", calma);
+  });
+  setTimeout(rodar, 4000);
+  // Teste manual: abra a página com #travessuras e chame travessuras.chuva() etc. no console.
+  if (location.hash === "#travessuras") {
+    window.travessuras = Object.fromEntries(ACOES.map((a) => [a.id, (alvo) => a.rodar(n, alvo)]));
+  }
+}

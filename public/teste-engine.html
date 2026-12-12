@@ -28,6 +28,9 @@ import { rodarRoteiro } from "./js/engine/roteiro.js";
 import { falar } from "./js/engine/dialogo.js";
 import { celular, camada } from "./js/engine/palco.js";
 import { indicadosDe, MEMES, MEMBROS } from "./js/core/config.js";
+import { criarCena, distancia } from "./js/engine/cena.js";
+import { Entidade } from "./js/engine/entidade.js";
+import { aoTocar, ponteiro } from "./js/engine/entrada.js";
 
 const saida = document.getElementById("saida");
 const resultados = [];
@@ -93,6 +96,34 @@ await teste("palco + config", () => {
   certo(typeof MEMES === "object" && indicadosDe("qualquer").length === MEMBROS.length, "indicadosDe");
 });
 
+await teste("cena + entidade + entrada", async () => {
+  const raiz = document.createElement("div");
+  document.body.append(raiz);
+  class Anda extends Entidade { update(dt) { this.x += 100 * dt; if (this.x > 1000) return false; } }
+  const el = document.createElement("div"), spr = document.createElement("div");
+  el.append(spr);
+  const cena = criarCena(raiz);
+  const e = cena.add(new Anda({ el, spr }));
+  certo(el.parentNode === raiz && cena.tamanho === 1, "add põe no DOM");
+  cena.tick(0.5, 0);
+  certo(e.x === 50 && el.style.transform.includes("50px"), `tick/desenhar: ${e.x}`);
+  e.x = 2000;
+  certo(cena.tick(0.1, 0) === false, "update false para o tick");
+  e.morrer();
+  certo(cena.tamanho === 0 && !e.vivo, "morrer");
+  certo(distancia({ x: 0, y: 0 }, { x: 3, y: 4 }) === 5, "distancia");
+  let tocou = 0, vazou = 0;
+  raiz.addEventListener("pointerdown", () => vazou++);
+  aoTocar(el, () => tocou++);
+  el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  certo(tocou === 1 && vazou === 0, "aoTocar não vaza");
+  const p = ponteiro(raiz);
+  raiz.dispatchEvent(new PointerEvent("pointermove", { clientX: 12, clientY: 34 }));
+  certo(p.x === 12 && p.y === 34, "ponteiro");
+  p.desligar();
+  raiz.remove();
+});
+
 // Integração: o site de verdade num iframe.
 async function abrir(hash) {
   const f = document.createElement("iframe");
@@ -110,7 +141,11 @@ if (location.hash === "#integra") {
     w.addEventListener("unhandledrejection", (e) => erros.push(String(e.reason)));
     certo(w.travessuras, "window.travessuras");
     certo(w.document.querySelectorAll(".card").length > 0, "cards da pré");
-    for (const nome of ["laser", "telefone", "fala", "pisca"]) await Promise.race([w.travessuras[nome](), espera(4000)]);
+    const todas = Object.keys(w.travessuras);
+    certo(todas.length === 14, `14 travessuras: ${todas}`);
+    for (const nome of todas) await Promise.race([w.travessuras[nome](), espera(nome === "teleporte" ? 9000 : 6000)]);
+    await espera(1500);
+    certo(!w.document.querySelector(".palco-neco.sumida"), "neco voltou do teleporte");
     w.document.getElementById("acalma").click();
     certo(w.document.body.classList.contains("calma"), "acalma");
     w.document.getElementById("acalma").click();
@@ -123,7 +158,66 @@ if (location.hash === "#integra") {
     w.vinganca();
     await espera(4500);
     certo(w.document.querySelectorAll(".soldado").length > 0, "soldados");
+    const d = w.document;
+    certo(d.querySelector(".chefe") && d.body.classList.contains("cercado"), "chefe + cercado");
+    // derruba soldados (sem vazar o toque)
+    const antes = d.querySelectorAll(".soldado:not(.voando)").length;
+    d.querySelector(".soldado").dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true }));
+    certo(d.querySelector(".placar-cerco").textContent.startsWith("1 /"), "placar 1");
+    // alimentada: junta comida e dá até zerar a fome
+    for (let i = 0; i < 40 && d.querySelector(".cerco"); i++) {
+      for (const c of d.querySelectorAll(".cerco .comida:not(.coletado)")) c.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true }));
+      for (const l of d.querySelectorAll(".cerco .ladra")) for (let k = 0; k < 3; k++) l.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true }));
+      const dar = d.querySelector(".dar");
+      if (dar && !dar.disabled) dar.click();
+      // não deixa o K.O. chegar
+      for (const s of d.querySelectorAll(".soldado:not(.voando)")) s.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true }));
+      await espera(500);
+    }
+    await espera(1500);
+    certo(!d.querySelector(".cerco") && !d.body.classList.contains("cercado"), "cerco terminou");
+    certo(!d.querySelector(".raiva-hud") && !(+w.localStorage.getItem("hv-furia")), "alimentada: fúria não subiu, sem apaziguar");
     w.localStorage.removeItem("hv-furia"); w.localStorage.removeItem("hv-furia-t");
+    certo(!erros.length, erros.join(" | "));
+  });
+  await teste("site desculpa → apaziguar", async () => {
+    const w = await abrir("#vinganca");
+    w.addEventListener("error", (e) => erros.push(e.message));
+    const d = w.document;
+    w.vinganca();
+    await espera(15500);
+    const b = d.querySelector(".desculpa");
+    certo(b && !b.hidden, "botão desculpa apareceu");
+    b.click();
+    await espera(4500);
+    certo(!d.querySelector(".cerco"), "cerco terminou");
+    certo(+w.localStorage.getItem("hv-furia") === 1, "fúria subiu");
+    certo(d.body.classList.contains("brava"), "pose brava");
+    certo(d.querySelector(".raiva-hud"), "apaziguar começou");
+    let pegou = 0;
+    for (let i = 0; i < 12 && d.querySelector(".raiva-hud"); i++) {
+      for (const c of d.querySelectorAll(".camada-comida .comida")) { c.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true })); pegou++; }
+      await espera(1500);
+    }
+    certo(pegou > 0, "nasceu comida no apaziguar");
+    w.localStorage.removeItem("hv-furia"); w.localStorage.removeItem("hv-furia-t");
+    certo(!erros.length, erros.join(" | "));
+  });
+  await teste("site pré: votar, aviso, desfazer", async () => {
+    const w = await abrir("");
+    w.addEventListener("error", (e) => erros.push(e.message));
+    const d = w.document;
+    w.localStorage.removeItem("hv-envios-pre");
+    d.querySelectorAll(".card")[0].click(); d.querySelectorAll(".card")[1].click();
+    d.querySelector(".barra .principal").click();
+    await espera(1500);
+    certo(d.querySelector(".desfazer") && w.localStorage.getItem("hv-envios-pre"), "obrigado + envio guardado");
+    d.querySelector(".mudar").click();
+    await espera(300);
+    certo(d.querySelector(".ja-votou"), "aviso de envio anterior");
+    d.querySelector(".ja-votou button").click();
+    await espera(1500);
+    certo(!w.localStorage.getItem("hv-envios-pre") && !d.querySelector(".ja-votou"), "desfeito");
     certo(!erros.length, erros.join(" | "));
   });
 }

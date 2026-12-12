@@ -1,27 +1,30 @@
-// Escolhe a tela pela fase e liga a Neco, o rodapé e o admin.
+// Boot: carrega os sprites, cria a Neco do header, liga travessuras/fúria/admin e monta a tela da fase.
 
-import { api } from "./api.js";
-import { carregarSprites, aplicar, Neco, som } from "./neco.js";
-import { iniciar as iniciarTravessuras, pausar } from "./travessuras.js";
-import { abrirAdmin } from "./admin.js";
-import { esc, meusEnvios, guardarEnvios } from "./util.js";
-import { oficiais } from "./config.js";
-import { cutucada, vinganca, ligar as ligarFuria } from "./vinganca.js";
-import * as pre from "./tela-pre.js";
-import * as voto from "./tela-voto.js";
-import * as revelacao from "./tela-revelacao.js";
+import { api } from "./core/api.js";
+import { oficiais } from "./core/config.js";
+import { esc } from "./core/util.js";
+import { pausar } from "./core/pausa.js";
+import { carregar, aplicar } from "./engine/sprite.js";
+import { som } from "./engine/som.js";
+import { Neco } from "./neco/personagem.js";
+import { iniciar as iniciarTravessuras } from "./neco/travessuras/catalogo.js";
+import { cutucada, ligar as ligarFuria } from "./neco/vinganca/index.js";
+import { abrirAdmin } from "./telas/admin.js";
+import * as pre from "./telas/pre.js";
+import * as voto from "./telas/voto.js";
+import * as revelacao from "./telas/revelacao.js";
 
 const $ = (s) => document.querySelector(s);
 const main = $("#tela");
 
-await carregarSprites();
+await carregar();
 
 const neco = new Neco($(".palco-neco"), $("#neco"), $("#balao"));
 aplicar($("#neco-tapete"), "walk", 2);
 aplicar($(".estatueta .spr"), "idle", 2);
 
 $(".neco-btn").addEventListener("click", () => {
-  if (cutucada(ctx)) return;
+  if (cutucada()) return;
   neco.tocar("hit");
   if (!neco.timerFala) neco.falarJa("Burakkyua!");
   som("clique");
@@ -45,42 +48,6 @@ const ctx = {
   aviso(titulo, texto, fala) {
     main.innerHTML = `<div class="aviso"><h2>${esc(titulo)}</h2><p>${esc(texto)}</p></div>`;
     if (fala) neco.falar(fala);
-  },
-  obrigado(titulo, texto, deNovo, rodada) {
-    main.innerHTML = `<div class="aviso"><h2>${esc(titulo)}</h2><p>${esc(texto)}</p>
-      <div class="acoes-voto">
-        <button class="secundario mudar">Mudar meu voto</button>
-        <button class="secundario desfazer">Desfazer esse envio</button>
-      </div>
-      <p class="nota">Se mandar de novo deste aparelho, o envio anterior é substituído.</p></div>`;
-    main.querySelector(".mudar").onclick = deNovo;
-    main.querySelector(".desfazer").onclick = () => ctx.desfazer(rodada, deNovo);
-    neco.falar("Valeu, nya!");
-    neco.tocar("cats");
-    scrollTo({ top: 0, behavior: "smooth" });
-  },
-  async desfazer(rodada, depois) {
-    const lista = meusEnvios(rodada);
-    if (!lista.length) return depois();
-    try {
-      await api.desfazer(rodada, lista);
-      guardarEnvios(rodada, []);
-      neco.falarJa("Desfeito! Apaguei com a borracha, nya.", 3000);
-      depois();
-    } catch (e) {
-      neco.falarJa(e.message, 4000);
-    }
-  },
-  // Aviso no topo da tela de voto quando este aparelho já mandou algo.
-  avisoEnvioAnterior(rodada, refazer) {
-    const n = meusEnvios(rodada).length;
-    if (!n) return;
-    const div = document.createElement("div");
-    div.className = "ja-votou";
-    div.innerHTML = `<span>Você já mandou um envio deste aparelho. Se mandar de novo, ele é <b>substituído</b>.</span>
-      <button class="secundario">Desfazer meu envio</button>`;
-    div.querySelector("button").onclick = () => ctx.desfazer(rodada, refazer);
-    main.prepend(div);
   },
   apresentar(senha) {
     pausar("revelacao");
@@ -115,7 +82,7 @@ async function recarregar() {
   }
 }
 
-ligarFuria(ctx);
+ligarFuria(neco);
 
 // Quando o header sai da tela, a Neco desce junto (fixa no canto) pra gente ver o que ela fala e faz.
 {
@@ -133,6 +100,5 @@ ligarFuria(ctx);
   addEventListener("resize", checar);
   checar();
 }
-iniciarTravessuras(ctx);
-if (location.hash === "#vinganca") window.vinganca = () => vinganca(ctx);
+iniciarTravessuras(neco);
 recarregar();

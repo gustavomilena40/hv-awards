@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <title>Teste da engine</title>
-<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/engine/sprite.css">
+<link rel="stylesheet" href="css/neco/palco.css">
+<link rel="stylesheet" href="css/telas/telas.css">
+<link rel="stylesheet" href="css/telas/admin.css">
+<link rel="stylesheet" href="css/neco/travessuras.css">
+<link rel="stylesheet" href="css/neco/vinganca.css">
 <style>
   body { padding: 16px; }
   #saida li.ok { color: #6c6; } #saida li.falha { color: #f66; }
@@ -133,7 +139,8 @@ async function abrir(hash) {
   await espera(1500);
   return f.contentWindow;
 }
-if (location.hash === "#integra") {
+// Só no servidor local: a integração vota e mexe no storage do site.
+if (location.hash === "#integra" && ["localhost", "127.0.0.1"].includes(location.hostname)) {
   const erros = [];
   await teste("site #travessuras", async () => {
     const w = await abrir("#travessuras");

@@ -1,0 +1,52 @@
+/* Bastidores (modal do admin) e a lista de envios. */
+
+/* modal do admin */
+.modal-fundo { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .72); }
+.modal {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow: auto;
+  padding: 20px;
+  background: var(--card);
+  border: 2px solid var(--roxo);
+  border-radius: 16px;
+}
+.modal h2 { margin: 0 0 12px; font: 900 26px Cinzel, serif; color: var(--dourado); }
+.modal h3 { margin: 20px 0 6px; font: 700 18px Cinzel, serif; color: var(--dourado); }
+.fechar { position: absolute; top: 8px; right: 10px; background: none; border: 0; font-size: 28px; cursor: pointer; color: var(--texto-2); }
+.login label { display: grid; gap: 6px; margin-bottom: 12px; }
+.modal input[type="password"], .modal .conf {
+  width: 100%; padding: 10px; background: var(--fundo); color: var(--texto);
+  border: 1px solid var(--borda); border-radius: 8px; font: inherit;
+}
+.acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.fase, .stats, .dica { margin: 4px 0; color: var(--texto-2); }
+.fase strong { color: var(--texto); }
+.erro { min-height: 1.2em; margin: 6px 0; color: var(--laser); }
+.ranking { margin: 0; padding-left: 2em; }
+.ranking input { accent-color: var(--dourado); }
+.ranking label { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.ranking label span { flex: 1; }
+.ranking b { font-family: Cinzel, serif; color: var(--dourado); }
+.ranking li:nth-child(15) { border-bottom: 2px dashed var(--roxo); padding-bottom: 4px; }
+.perigo { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--borda); color: var(--texto-2); }
+.perigo summary { cursor: pointer; color: var(--laser); }
+.perigo .secundario { margin-top: 8px; border-color: var(--laser); }
+
+/* bastidores: envios */
+.envios-box { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--borda); }
+.envios-box summary { cursor: pointer; color: var(--dourado); font-weight: 700; }
+.abas { display: flex; gap: 8px; margin: 10px 0; }
+.abas .ativa { background: var(--roxo); border-color: var(--dourado); }
+.envios { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; }
+.envios li { padding: 8px 4px; border-bottom: 1px solid var(--borda); }
+.envios li.rep { background: rgba(255, 79, 58, .08); }
+.envios label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.envios input { accent-color: var(--laser); margin-top: 4px; }
+.envios em { color: var(--laser); font-style: normal; font-size: 12px; margin-left: 6px; }
+.envios small { display: block; color: var(--texto-2); font-size: 12px; line-height: 1.35; margin-top: 2px; }
+.perigoso { border-color: var(--laser) !important; color: var(--laser); }
+.link-tabela { display: inline-block; margin-top: 8px; text-decoration: none; }
+.link-tabela-mini { color: var(--dourado); font-weight: 700; }

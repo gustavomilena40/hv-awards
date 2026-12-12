@@ -1,0 +1,29 @@
+/* Base: cores, reset. */
+
+:root {
+  --fundo: #140a14;
+  --palco: #1c0d1b;
+  --rodape: #0f070f;
+  --card: #241224;
+  --borda: #3d2340;
+  --roxo: #572f55;
+  --dourado: #f8d46e;
+  --texto: #f7eee8;
+  --texto-2: #aca8bd;
+  --tapete-a: #8f1b2a;
+  --tapete-b: #9e2232;
+  --laser: #ff4f3a;
+  --escuro: #1c0d1b;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 16px/1.45 "DM Sans", system-ui, sans-serif;
+  overflow-x: hidden;
+}
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }

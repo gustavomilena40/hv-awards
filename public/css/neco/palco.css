@@ -1,0 +1,146 @@
+/* A Neco do header: palco, tapete, teleporte, toast, botão Acalma, fúria e a Neco flutuante. */
+
+/* header de palco */
+.palco {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 28px 18px 18px;
+  background:
+    radial-gradient(ellipse 45% 90% at 10% -15%, rgba(248, 212, 110, .14), transparent 70%),
+    radial-gradient(ellipse 45% 90% at 90% -15%, rgba(248, 212, 110, .14), transparent 70%),
+    var(--palco);
+  border-bottom: 4px solid var(--dourado);
+}
+.palco-txt { flex: 1 1 280px; min-width: 0; }
+.sobre { margin: 0; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--texto-2); }
+h1 {
+  margin: .12em 0 .1em;
+  font: 900 clamp(44px, 7vw, 88px)/.95 Cinzel, serif;
+  color: var(--dourado);
+  text-shadow: 0 3px 0 #6b4a12;
+}
+#subtitulo { margin: 0; font: 700 clamp(18px, 2.4vw, 26px)/1.2 Cinzel, serif; }
+#explica { margin: 6px 0 0; color: var(--texto); max-width: 56ch; }
+.apresentado { margin: 10px 0 0; font-size: 13px; color: var(--texto-2); font-style: italic; }
+
+.palco-neco { display: flex; align-items: flex-end; gap: 6px; margin-left: auto; transition: opacity .2s; }
+.palco-neco.sumida { opacity: 0; visibility: hidden; }
+.neco-btn { background: none; border: 0; padding: 0; cursor: pointer; line-height: 0; }
+.neco-btn .spr { transform: scaleX(-1); }
+.neco-btn:focus-visible { outline: 3px solid var(--dourado); outline-offset: 4px; border-radius: 8px; }
+
+.balao {
+  position: relative;
+  align-self: flex-start;
+  max-width: 190px;
+  padding: 8px 14px;
+  background: #fff;
+  color: #140a14;
+  border: 3px solid var(--escuro);
+  border-radius: 18px;
+  font: 700 20px/1.1 Gaegu, cursive;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
+}
+.balao::after {
+  content: "";
+  position: absolute;
+  right: -11px;
+  bottom: 12px;
+  border: 8px solid transparent;
+  border-left: 10px solid var(--escuro);
+}
+
+.laser {
+  position: absolute;
+  left: 0;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--laser), #fff3dc);
+  box-shadow: 0 0 14px 4px var(--laser);
+  transform-origin: right center;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+}
+.laser.disparando { animation: feixe .9s ease-out; }
+@keyframes feixe {
+  0% { transform: scaleX(0); opacity: 1; }
+  25% { transform: scaleX(1); opacity: 1; }
+  75% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* tapete vermelho */
+.tapete {
+  position: relative;
+  height: 112px;
+  overflow: hidden;
+  background: repeating-linear-gradient(90deg, var(--tapete-a) 0 28px, var(--tapete-b) 28px 56px);
+  box-shadow: inset 0 10px 14px rgba(0, 0, 0, .35), inset 0 -10px 14px rgba(0, 0, 0, .35);
+}
+.andando { position: absolute; bottom: 12px; left: 0; animation: cruza 16s linear infinite; pointer-events: none; }
+@keyframes cruza {
+  0% { transform: translateX(-120px); }
+  60%, 100% { transform: translateX(calc(100vw + 20px)); }
+}
+
+/* teleporte, toast, acalma */
+.neco-tp { position: fixed; z-index: 15; display: flex; align-items: flex-end; gap: 6px; pointer-events: none; }
+.neco-tp .balao { font-size: 18px; }
+.toast {
+  position: fixed;
+  left: 12px;
+  bottom: 88px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 6px 16px 6px 8px;
+  background: #2a1528;
+  border: 2px solid var(--roxo);
+  border-radius: 999px;
+  font-size: 14px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity .3s, transform .3s;
+}
+.toast.visivel { opacity: 1; transform: none; }
+.acalma {
+  position: fixed;
+  right: 12px;
+  bottom: 88px;
+  z-index: 20;
+  padding: 6px 12px;
+  background: var(--roxo);
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+  opacity: .85;
+}
+
+/* fúria acumulada: a Neco do header fica emburrada */
+body.brava .neco-btn .spr { filter: drop-shadow(0 0 4px rgba(255, 79, 58, .7)); }
+body.furia-2 .neco-btn .spr, body.furia-3 .neco-btn .spr { filter: drop-shadow(0 0 8px rgba(255, 79, 58, .9)) saturate(1.4) hue-rotate(-10deg); }
+body.furia-4 .neco-btn .spr, body.furia-5 .neco-btn .spr {
+  filter: drop-shadow(0 0 12px #ff4f3a) saturate(1.8) hue-rotate(-20deg) brightness(.9);
+  animation-name: run, raiva; animation-duration: var(--t), .3s; animation-timing-function: steps(var(--n)), linear; animation-iteration-count: infinite;
+}
+@keyframes raiva { 25% { translate: -2px 0; } 75% { translate: 2px 0; } }
+body.brava .balao { border-color: #8f1b2a; }
+
+/* a Neco desce junto com a página */
+body.neco-flutua .palco-neco {
+  position: fixed; top: 8px; right: 8px; z-index: 25;
+  animation: neco-desce .35s ease-out;
+}
+body.neco-flutua .palco-neco .balao { font-size: 17px; max-width: 170px; }
+@keyframes neco-desce { from { translate: 0 -120%; } }
+body.neco-flutua .neco-tp { z-index: 26; }

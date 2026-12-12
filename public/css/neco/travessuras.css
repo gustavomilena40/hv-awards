@@ -1,0 +1,23 @@
+/* Travessuras (modo caos). */
+
+/* modo caos */
+.camada { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+.cai { position: absolute; top: -140px; animation: queda var(--d) linear forwards; }
+@keyframes queda { to { transform: translateY(calc(100vh + 260px)) rotate(var(--r)); } }
+.gigante { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 100%); transition: transform .8s cubic-bezier(.3, 1.4, .5, 1); }
+.gigante.sobe { transform: translate(-50%, 30%); }
+.perseguidora { position: absolute; left: 0; top: 0; transition: transform .06s linear; }
+body.terremoto .palco, body.terremoto main, body.terremoto .tapete { animation: terremoto .8s; }
+@keyframes terremoto {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  15% { translate: -10px 4px; rotate: -1deg; }
+  30% { translate: 9px -5px; rotate: 1deg; }
+  45% { translate: -7px 6px; }
+  60% { translate: 8px -3px; rotate: -.5deg; }
+  80% { translate: -4px 2px; }
+}
+body.pisca main, body.pisca .palco { filter: invert(1) hue-rotate(180deg); }
+.virado { rotate: 180deg; }
+.queimado { box-shadow: 0 0 0 2px var(--laser), 0 0 22px 4px rgba(255, 79, 58, .6); }
+.pichado { color: var(--laser) !important; font-family: Gaegu, cursive; font-size: 1.15em; }
+.filhote { z-index: 2; }

@@ -32,7 +32,6 @@ import { revisao } from "./votacao/revisao.js";
 import { enviado, final } from "./enviado.js";
 import { ligarFigurantes } from "./figurantes.js";
 import { cortina } from "./abertura/cortina.js";
-import { intro } from "./abertura/intro.js";
 import { homenagem, temFoto, homenagemHtml } from "./abertura/homenagem.js";
 import { TITULO, INTRO, COMECAR } from "./abertura/falas.js";
 import { chegada } from "./cerimonia/chegada.js";
@@ -153,7 +152,7 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
   });
 
   const j = {
-    ctx: jctx, etapas, servico, visual, ensaio, revisando: false, cena: null, sair: null,
+    ctx: jctx, etapas, servico, visual, ensaio, cena: null, sair: null,
     coment: criarComentarios(neco),
     get rapido() { return localStorage.getItem(RAPIDO) === "1"; },
   };
@@ -189,8 +188,10 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
     const p = fn(cenaEl, j);
     // depois da 1ª tela, cada troca leva o topo da cena pra vista e o foco pro título
     if (!primeira) {
-      const topo = cenaEl.getBoundingClientRect().top;
-      if (topo < 0 || topo > innerHeight * 0.6) scrollTo({ top: scrollY + topo - 12, behavior: visual ? "smooth" : "auto" });
+      // o palco da apresentadora fica preso no topo: a cena começa logo abaixo dele
+      const folga = (palco.hidden ? 0 : palco.offsetHeight) + 8;
+      const topo = cenaEl.getBoundingClientRect().top - folga;
+      if (topo < 0 || topo > innerHeight * 0.5) scrollTo({ top: scrollY + topo, behavior: "auto" });
       cenaEl.querySelector("[tabindex='-1'], h2")?.focus({ preventScroll: true });
     }
     primeira = false;
@@ -202,20 +203,6 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
       await abertura(cenaEl, j, eu);
       if (!ensaio) localStorage.setItem(VISTA, "1");
       primeira = false;
-      return visual && !j.rapido ? "chegada" : etapas.retomar() ? "revisao" : "votacao";
-    },
-    // chegada e desfile: travessuras pausadas (nada cai em cima da apresentação)
-    chegada: async () => {
-      j.cena = "chegada";
-      pausar("jogo");
-      try { await chegada(cenaEl); } finally { pausar("jogo", false); }
-      return "desfile";
-    },
-    desfile: async () => {
-      j.cena = "desfile";
-      palco.hidden = false;
-      pausar("jogo");
-      try { await desfile(cenaEl, j); } finally { pausar("jogo", false); }
       return etapas.retomar() ? "revisao" : "votacao";
     },
     votacao: () => entrar("votacao", passo),
@@ -236,7 +223,9 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
   }
 }
 
-// Abertura: cortina → intro → homenagem, com "Pular" sempre visível. Sem o visual, só o texto + "Começar".
+// Abertura (uma vez só): cortina fechada com "Entrar" → rufar de tambores → cortinas abrem → a Neco de cartola
+// chega → homenagem (se houver foto) → as categorias correndo → direto na 1ª categoria.
+// "Pular" sempre visível. Travessuras pausadas. Sem o visual, só o texto + "Começar".
 async function abertura(cenaEl, j, eu) {
   pausar("jogo");
   try {
@@ -258,8 +247,12 @@ async function abertura(cenaEl, j, eu) {
     });
     const seq = (async () => {
       await cortina(raiz);
-      await intro(raiz);
+      const show = document.createElement("div");
+      show.className = "ab-show";
+      raiz.append(show);
+      await chegada(show);
       await homenagem(raiz);
+      await desfile(show, j);
     })();
     await Promise.race([seq, pulou]);
     raiz.classList.add("sai");

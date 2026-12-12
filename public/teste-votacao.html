@@ -143,21 +143,31 @@ if (local && senha) {
       certo(!w.document.querySelector(".jogo, .abertura"), "jogo apareceu na pré");
     });
 
-    await teste("cerimônia (ensaio): chegada, desfile, apresentadora, zoom, demorou", async () => {
+    await teste("cerimônia (ensaio): Entrar, cortina, chegada, categorias correndo, zoom, demorou", async () => {
       const w = await abrir("#ensaio");
       const d = w.document;
-      await ate(() => d.querySelector(".abertura .ab-pular"), 4000, "abertura");
-      d.querySelector(".ab-pular").click();
-      await ate(() => d.querySelector(".chegada"), 3000, "chegada");
+      await ate(() => d.querySelector(".abertura .ct-entrar"), 4000, "botão Entrar");
+      d.querySelector(".ct-entrar").click();
+      await ate(() => d.querySelector(".cortina.rufando"), 1000, "rufar");
+      await ate(() => d.querySelector(".ab-show .chegada"), 5000, "chegada depois das cortinas");
       await ate(() => d.querySelector(".ch-neco .spr")?.dataset.anim === "idle-cartola", 6000, "cartola caiu");
-      d.querySelector(".ch-pular").click();
-      await ate(() => d.querySelector(".desfile"), 3000, "desfile");
+      await ate(() => d.querySelector(".ab-show .desfile"), 8000, "categorias correndo");
       certo(d.querySelectorAll(".df-lista li").length === 16, `desfile com ${d.querySelectorAll(".df-lista li").length}`);
+      await ate(() => d.querySelector(".passo") && !d.querySelector(".abertura"), 8000, "cai direto na 1ª categoria");
+      certo(passoN(d) === 1, "começa na 1ª");
       certo(!d.querySelector(".palco-cer").hidden, "apresentadora no palco");
       certo(getComputedStyle(d.querySelector(".palco-neco")).display === "none", "Neco do header some");
-      await ate(() => d.querySelector(".passo"), 7000, "desfile termina sozinho");
       certo(d.querySelector(".pc-balao").textContent.length > 0, "apresentadora fala");
       certo(d.querySelector(".passo-n").textContent.includes("/ 16"), "16 categorias no ensaio");
+      // fluxo rápido: depois de ir na revisão e voltar numa categoria, confirmar segue pra próxima sem voto
+      d.querySelector(".jogo .cv").click(); d.querySelector(".confirmar").click();
+      await ate(() => passoN(d) === 2, 3000, "2ª");
+      d.querySelector(".link-rev").click();
+      await ate(() => d.querySelector(".revisao"), 3000, "revisão");
+      d.querySelector(".rev-item[data-i='0']").click();
+      await ate(() => passoN(d) === 1, 3000, "voltou na 1ª pela revisão");
+      d.querySelectorAll(".jogo .cv")[1].click(); d.querySelector(".confirmar").click();
+      await ate(() => passoN(d) === 2, 3000, "confirmar foi pra próxima sem voto, não pra revisão");
       // Pulchaverso: última categoria, pelo painel
       d.querySelector(".mv-linha[data-i='15']").click();
       await ate(() => d.querySelector(".cv-lupa"), 3000, "lupa");

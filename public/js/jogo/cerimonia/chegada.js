@@ -1,5 +1,5 @@
-// Chegada da apresentadora: a Neco entra no palco, a cartola cai na cabeça e ela explica a etapa
-// (engine/dialogo, toque pra avançar). Pulável.
+// Chegada da apresentadora: a Neco entra no palco, a cartola cai na cabeça e ela anuncia a etapa.
+// As falas passam sozinhas (engine/dialogo sem clique). Quem chama decide o "Pular".
 
 import { criar, aplicar, duracao, INFO } from "../../engine/sprite.js";
 import { som } from "../../engine/som.js";
@@ -13,21 +13,18 @@ export async function chegada(el) {
   const ic = INFO["idle-cartola"];
   el.innerHTML = `
     <section class="chegada" aria-label="A apresentadora chega">
-      <button type="button" class="secundario ch-pular">Pular</button>
       <div class="ch-palco">
         <div class="ab-luz"></div>
         <div class="ch-neco" style="width:${ic.w * esc}px;height:${ic.h * esc}px">
           <img class="ch-cartola" src="assets/neco/cartola.png" alt="" style="width:${18 * esc}px">
         </div>
       </div>
-      <div class="ab-fala" aria-live="polite"><p class="ab-texto"></p><span class="ab-dica">toque pra continuar ▸</span></div>
+      <div class="ab-fala" aria-live="polite"><p class="ab-texto"></p></div>
     </section>`;
   const sec = el.querySelector(".chegada");
   const caixa = el.querySelector(".ch-neco");
   const chapeu = el.querySelector(".ch-cartola");
-  const pulou = new Promise((r) => { el.querySelector(".ch-pular").onclick = r; });
-
-  const seq = (async () => {
+  await (async () => {
     const spr = criar("entrance", esc, { vezes: 1 });
     caixa.append(spr);
     som("entrada");
@@ -40,7 +37,8 @@ export async function chegada(el) {
     som("clique");
     let timer;
     await falar(sec.querySelector(".ab-texto"), CHEGADA, {
-      avancar: sec,
+      clicarPraAvancar: false,
+      cps: 55,
       aoFalar: (f) => {
         clearTimeout(timer);
         if (!f.anim) return aplicar(spr, "idle-cartola", esc);
@@ -50,5 +48,4 @@ export async function chegada(el) {
     });
     clearTimeout(timer);
   })();
-  await Promise.race([seq, pulou]);
 }

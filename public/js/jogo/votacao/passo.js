@@ -1,7 +1,7 @@
-// Uma categoria por tela, como um bloco da cerimônia:
-//   anúncio (letreiro + fala da apresentadora) → indicados entram um a um → escolha (holofote) → momento do voto.
-// Tocar no card seleciona (de novo desmarca); só "Esse é meu voto!" grava e avança (o Gustavo pediu assim).
-// A animação de entrada nunca bloqueia: um toque na grade pula. Modo rápido / sem visual: sem animação.
+// Uma categoria por tela, rápida: letreiro + fala da apresentadora → escolhe → "Esse é meu voto!" → próxima.
+// Confirmar (ou pular) vai sempre pra próxima categoria ainda sem voto; sem nenhuma, pra revisão.
+// Tocar no card seleciona (de novo desmarca); só o botão grava e avança (o Gustavo pediu assim).
+// O show (cortina, categorias correndo) é só uma vez, na abertura; aqui a entrada é curta e nunca bloqueia.
 // Teclado: setas trocam de card, Enter confirma o card em foco, Esc limpa a busca.
 //
 // Devolve uma promessa com a próxima cena: "votacao" (outra categoria) ou "revisao".
@@ -64,7 +64,7 @@ export function passo(el, j) {
 
   // um toque (ou tecla) na grade durante a entrada mostra tudo de uma vez
   const mostrarTudo = () => el.querySelector(".passo")?.classList.remove("anuncia");
-  if (show) setTimeout(mostrarTudo, 600 + 40 * grade.children.length + 500);
+  if (show) setTimeout(mostrarTudo, 700);
   grade.addEventListener("pointerdown", mostrarTudo, { once: true });
 
   function marcar(ind) {
@@ -78,7 +78,13 @@ export function passo(el, j) {
   return new Promise((resolver) => {
     const ir = (prox) => { gatilhos.parar(); resolver(prox); };
     j.sair = ir;
-    const depois = () => (j.revisando || i + 1 >= total ? "revisao" : ((etapas.i = i + 1), "votacao"));
+    // próxima categoria sem voto depois desta (as puladas antes dela ficam pra revisão)
+    const depois = () => {
+      const k = etapas.cats.findIndex((c, x) => x > i && !etapas.escolha(c));
+      if (k < 0) return "revisao";
+      etapas.i = k;
+      return "votacao";
+    };
 
     cards.forEach((c) => {
       c.addEventListener("click", () => {

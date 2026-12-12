@@ -1,12 +1,10 @@
 // Textos da cerimônia de votação. TODO Gustavo: aprovar/trocar (rascunho da Neco).
 // ${nome} = nome do indicado; ${categoria} = título da categoria.
 
-// Chegada da apresentadora (tocar pra avançar).
+// Chegada da apresentadora, logo depois das cortinas (passa sozinha; ms = tempo na tela).
 export const CHEGADA = [
-  { texto: "Boa noite, boa noite! Cheguei, nya!", anim: "cats" },
-  { texto: "Esta é a etapa da escolha dos votos." },
-  { texto: "Uma escolha por categoria. Não sabe? Pode pular.", anim: "hit" },
-  { texto: "Ninguém vê seus votos. Só eu. E eu sou um túmulo, nya." },
+  { texto: "Boa noite, boa noite! Bem-vindo, nya!", anim: "cats", ms: 1700 },
+  { texto: "Esta é a etapa da escolha dos votos!", anim: "hit", ms: 1700 },
 ];
 
 export const DESFILE = { titulo: "As categorias da noite", fala: "Olha só o que vem aí!", fim: "Vamos começar!" };

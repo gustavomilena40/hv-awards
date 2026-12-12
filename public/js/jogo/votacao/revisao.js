@@ -31,7 +31,6 @@ export function revisao(el, j) {
   const { etapas, ctx, painel, servico } = j;
   const n = etapas.escolhas.size;
   const puladas = etapas.total - n;
-  j.revisando = true;
   painel.marcar(-1);
 
   el.innerHTML = `
@@ -66,7 +65,6 @@ export function revisao(el, j) {
       ir("votacao");
     });
     el.querySelector(".voltar").onclick = () => {
-      j.revisando = false;
       etapas.i = etapas.total - 1;
       ir("votacao");
     };
@@ -80,7 +78,6 @@ export function revisao(el, j) {
         await servico.votar(etapas.payload(), etapas.paraObjeto());
         etapas.apagarRascunho();
         if (j.visual && !j.rapido) await lacrar(el.querySelector(".revisao"), ctx.neco);
-        j.revisando = false;
         ir("enviado");
       } catch (e) {
         ctx.neco.falarJa(e.message, 4000);

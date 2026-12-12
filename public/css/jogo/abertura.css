@@ -112,6 +112,15 @@ body.abrindo { overflow: hidden; }
 .ab-simples p { margin: 0 0 10px; font-size: 18px; }
 .ab-simples .comecar { margin-top: 18px; font-size: 18px; }
 
-@media (prefers-reduced-motion: reduce) {
-  .ct-pano, .ct-titulo, .abertura, .ab-homenagem { transition-duration: .01s; }
-}
+
+/* botão Entrar na cortina fechada e o rufar (cortinas tremendo) */
+.ct-entrar { margin-top: 26px; padding: 14px 44px; font-size: 20px; box-shadow: 0 0 30px rgba(248, 212, 110, .45); animation: chama 1.4s ease-in-out infinite; }
+@keyframes chama { 50% { transform: scale(1.06); } }
+.cortina.rufando .ct-pano { animation: treme-pano .12s linear infinite; }
+.cortina.rufando .ct-titulo h2 { animation: treme-pano .1s linear infinite; }
+@keyframes treme-pano { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
+
+/* o show depois das cortinas: a Neco de cartola chega e as categorias correm */
+.ab-show { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 60px 16px calc(24px + env(safe-area-inset-bottom)); }
+.ab-show .chegada { flex: 1; min-height: 0; }
+.ab-show .desfile { color: var(--texto); }

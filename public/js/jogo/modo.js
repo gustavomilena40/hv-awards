@@ -11,9 +11,10 @@ export const ehEnsaio = () => tokens().has("ensaio");
 // Teste automático: o Edge headless sempre reporta reduced-motion, então o teste força o visual.
 export const forcado = () => tokens().has("jogo") || localStorage.getItem("hv-forcar-jogo") === "1";
 
+// O #ensaio é pra revisar a cerimônia: liga o visual mesmo com "reduzir movimento" no aparelho.
 export async function visualLigado() {
   if (tokens().has("simples")) return false;
-  if (!forcado() && matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  if (!forcado() && !ehEnsaio() && matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   try {
     await carregar();
     return true;

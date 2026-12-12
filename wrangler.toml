@@ -1,0 +1,8 @@
+name = "hv-awards"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hv-awards"
+database_id = "c5bd3844-fa1b-4c75-96e4-7acd3e511786"

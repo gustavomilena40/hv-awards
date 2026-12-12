@@ -1,0 +1,126 @@
+"""Gera as tiras de sprite da Neco, o sprites.json e os mp3 a partir do Dossiê Neco-Arc.
+
+uso: python tools/build_assets.py [pasta_do_dossie]
+"""
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+DOSSIE = Path(sys.argv[1] if len(sys.argv) > 1 else
+              r"C:\Users\PC\Desktop\NecoRoguelike\neco-rogue\dados\arte_externa\neco_aacc")
+SAIDA = Path(__file__).resolve().parent.parent / "public" / "assets" / "neco"
+
+TIRAS = {"idle": 0, "walk": 10, "laser": 90, "phone": 410,
+         "dive": 109, "hit": 23, "cats": 150, "entrance": 50,
+         "caranguejo": 725, "lata": 445, "comer": 712, "ladra": 420, "brava": 706}
+
+SONS = {
+    "entrada": "Neco_B0AA00", "clique": "Neco_B0AA02", "laser": "Neco_B0AA22",
+    "teleporte": "neco40", "vencedor": "Neco_B0AA59",
+    "inutil": "Neco_B0AA33", "jornal": "Neco_B0AA34",
+    "orelhas": "Neco_B0AA66", "summer": "Neco_B0AA39",
+}
+
+
+def ffmpeg():
+    f = shutil.which("ffmpeg")
+    if f:
+        return f
+    achados = list(Path.home().glob("AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg*/*/bin/ffmpeg.exe"))
+    if not achados:
+        sys.exit("ffmpeg não encontrado")
+    return str(achados[0])
+
+
+def main():
+    dados = json.loads((DOSSIE / "neco.json").read_text(encoding="utf-8"))
+    folhas = [Image.open(DOSSIE / f).convert("RGBA") for f in dados["folhas"]]
+    ax, ay = dados["ancora_pes"]
+    SAIDA.mkdir(parents=True, exist_ok=True)
+
+    def quadro(nome):
+        f, x, y, w, h, ox, oy = dados["atlas"][nome]
+        q = Image.new("RGBA", (256, 256))
+        q.paste(folhas[f].crop((x, y, x + w, y + h)), (ox, oy))
+        return q
+
+    info = {}
+    for tira, seq in TIRAS.items():
+        nomes, ms = [], []
+        for qd in dados["sequencias"][str(seq)]["quadros"]:
+            s = qd.get("sprite")
+            if qd.get("ms") and s in dados["atlas"] and s not in nomes:
+                nomes.append(s)
+                ms.append(qd["ms"])
+        if not nomes:  # sequência sem tempo por quadro: 100 ms cada
+            for qd in dados["sequencias"][str(seq)]["quadros"]:
+                s = qd.get("sprite")
+                if s in dados["atlas"] and s not in nomes and quadro(s).getbbox():
+                    nomes.append(s)
+                    ms.append(100)
+        quadros = [quadro(n) for n in nomes]
+        caixas = [q.getbbox() for q in quadros if q.getbbox()]
+        x0 = min(c[0] for c in caixas); y0 = min(c[1] for c in caixas)
+        x1 = max(c[2] for c in caixas); y1 = max(c[3] for c in caixas)
+        w, h = x1 - x0, y1 - y0
+        img = Image.new("RGBA", (w * len(quadros), h))
+        for i, q in enumerate(quadros):
+            img.paste(q.crop((x0, y0, x1, y1)), (i * w, 0))
+        img.save(SAIDA / f"{tira}.png", optimize=True)
+        info[tira] = {"w": w, "h": h, "n": len(quadros),
+                      "pesX": ax - x0, "pesY": ay - y0, "ms": ms}
+        print(f"{tira:9} {len(quadros):2} quadros {w}x{h}")
+
+    # feixe real do laser (efeito .pat, seq 94), a meia escala, com o ponto de origem (olho)
+    ep = dados["efeitos_pat"]
+    pat = [Image.open(DOSSIE / f).convert("RGBA") for f in ep["folhas"]]
+    nomes = []
+    for qd in dados["sequencias"]["94"]["quadros"]:
+        if qd.get("sprite") in ep["atlas"] and qd["sprite"] not in nomes:
+            nomes.append(qd["sprite"])
+    k = ep["escala"]
+    partes = []
+    for n in nomes:
+        f, x, y, w, h, ox, oy = ep["atlas"][n]
+        im = pat[f].crop((x, y, x + w, y + h))
+        im = im.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
+        partes.append((im, round(ox * k), round(oy * k)))
+    x0 = min(p[1] for p in partes); y0 = min(p[2] for p in partes)
+    w = max(p[1] + p[0].width for p in partes) - x0
+    h = max(p[2] + p[0].height for p in partes) - y0
+    tira = Image.new("RGBA", (w * len(partes), h))
+    for i, (im, ox, oy) in enumerate(partes):
+        tira.alpha_composite(im, (i * w + ox - x0, oy - y0))
+    tira.save(SAIDA / "feixe.png", optimize=True)
+    # olho da Neco no sprite do laser = pés + (10, -28) (params do efeito na seq 90)
+    info["feixe"] = {"w": w, "h": h, "n": len(partes), "ms": [33] * len(partes),
+                     "origX": -x0, "origY": -y0,
+                     "olhoX": info["laser"]["pesX"] + 10, "olhoY": info["laser"]["pesY"] - 28}
+    print(f"feixe    {len(partes):2} quadros {w}x{h}")
+
+    # favicon: primeiro quadro do idle num quadrado, 2×
+    idle = Image.open(SAIDA / "idle.png")
+    w, h = info["idle"]["w"], info["idle"]["h"]
+    lado = max(w, h)
+    fav = Image.new("RGBA", (lado, lado))
+    fav.paste(idle.crop((0, 0, w, h)), ((lado - w) // 2, lado - h))
+    fav.resize((lado * 2, lado * 2), Image.NEAREST).save(SAIDA / "favicon.png", optimize=True)
+
+    (SAIDA / "sprites.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
+
+    sons = SAIDA / "sons"
+    sons.mkdir(exist_ok=True)
+    ff = ffmpeg()
+    for nome, wav in SONS.items():
+        subprocess.run([ff, "-y", "-loglevel", "error", "-i", str(DOSSIE / "sons" / f"{wav}.wav"),
+                        "-ac", "1", "-b:a", "96k", str(sons / f"{nome}.mp3")], check=True)
+    total = sum(p.stat().st_size for p in SAIDA.rglob("*") if p.is_file())
+    print(f"pronto: {SAIDA} ({total // 1024} KB)")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste dos sprites da Neco</title>
+<style>
+  body{margin:0;padding:24px;background:#140a14;color:#f7eee8;font-family:system-ui,sans-serif}
+  h1{color:#f8d46e;font-size:22px;margin:0 0 4px}
+  p{color:#aca8bd;margin:0 0 20px}
+  .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+  .cel{background:#241224;border:1px solid #3d2340;border-radius:10px;padding:12px;text-align:center}
+  .palco{height:200px;display:flex;align-items:flex-end;justify-content:center;border-bottom:2px solid #572f55}
+  .cel b{display:block;color:#f8d46e;margin-top:8px}
+  .cel small{color:#aca8bd}
+  .spr{background-repeat:no-repeat;image-rendering:pixelated;
+       animation:run var(--t) steps(var(--n)) infinite}
+  @keyframes run{to{background-position:calc(var(--w) * -1) 0}}
+  .sons{margin-top:24px;display:flex;flex-wrap:wrap;gap:8px}
+  button{background:#572f55;color:#f7eee8;border:1px solid #f8d46e;border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Sprites da Neco · escala 3×</h1>
+<p>Cada animação usa o tempo médio por quadro (uniforme, como na v1).</p>
+<div class="grade" id="grade"></div>
+<div class="sons" id="sons"></div>
+<script type="module">
+const ESC = 3;
+const info = await (await fetch("assets/neco/sprites.json")).json();
+const grade = document.getElementById("grade");
+for (const [nome, s] of Object.entries(info)) {
+  const tempo = s.ms.reduce((a, b) => a + b, 0);
+  const el = document.createElement("div");
+  el.className = "spr";
+  el.style.cssText = `width:${s.w * ESC}px;height:${s.h * ESC}px;
+    background-image:url(assets/neco/${nome}.png);
+    background-size:${s.w * s.n * ESC}px ${s.h * ESC}px;
+    --w:${s.w * s.n * ESC}px;--n:${s.n};--t:${tempo}ms`;
+  const cel = document.createElement("div");
+  cel.className = "cel";
+  cel.innerHTML = `<div class="palco"></div><b>${nome}</b><small>${s.n} quadros · ${s.w}×${s.h} · ${tempo} ms</small>`;
+  cel.firstChild.append(el);
+  grade.append(cel);
+}
+for (const som of ["entrada", "clique", "laser", "teleporte", "vencedor", "inutil", "jornal", "orelhas", "summer"]) {
+  const b = document.createElement("button");
+  b.textContent = "▶ " + som;
+  b.onclick = () => { const a = new Audio(`assets/neco/sons/${som}.mp3`); a.volume = 0.5; a.play(); };
+  document.getElementById("sons").append(b);
+}
+</script>
+</body>
+</html>

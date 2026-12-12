@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>HV Awards · Lançamentos</title>
+<link rel="icon" href="assets/neco/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/tabela.css">
+<script type="module" src="js/tabela.js"></script>
+</head>
+<body class="pagina-tabela">
+<header class="tab-topo">
+  <h1>Lançamentos</h1>
+  <nav class="abas">
+    <button class="secundario" data-rodada="pre">Pré-votação</button>
+    <button class="secundario" data-rodada="final">Votação final</button>
+  </nav>
+  <div class="tab-acoes">
+    <label class="so-rep"><input type="checkbox" id="so-rep"> Só repetidos</label>
+    <button class="secundario" id="csv">Baixar CSV</button>
+    <button class="secundario" id="cancelar" disabled>Cancelar marcados</button>
+  </div>
+  <p class="tab-info" id="info"></p>
+</header>
+<main class="tab-corpo" id="corpo">
+  <form class="login tab-login" id="login" hidden>
+    <label>Senha do Holandês <input type="password" autocomplete="current-password" required></label>
+    <button class="principal">Entrar</button>
+    <p class="erro" role="alert"></p>
+  </form>
+</main>
+</body>
+</html>

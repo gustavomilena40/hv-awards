@@ -1,0 +1,40 @@
+/* Página de lançamentos (admin) */
+.pagina-tabela { min-height: 100vh; }
+.tab-topo {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  padding: 14px 16px; background: var(--palco); border-bottom: 3px solid var(--dourado);
+}
+.tab-topo h1 { margin: 0; font: 900 26px Cinzel, serif; color: var(--dourado); text-shadow: none; }
+.tab-topo .abas { margin: 0; }
+.tab-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.so-rep { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--texto-2); cursor: pointer; }
+.so-rep input, .tabela input { accent-color: var(--laser); }
+.tab-info { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--texto-2); }
+.tab-corpo { max-width: none; margin: 0; padding: 0; }
+.tab-login { max-width: 360px; margin: 40px auto; padding: 0 16px; }
+.tab-login input { width: 100%; padding: 10px; background: var(--fundo); color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; font: inherit; }
+
+.tab-rolagem { overflow: auto; max-height: calc(100vh - 120px); }
+.tabela { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 100%; }
+.tabela th, .tabela td { padding: 6px 8px; border-bottom: 1px solid var(--borda); border-right: 1px solid #2a1528; white-space: nowrap; }
+.tabela thead th { position: sticky; top: 0; z-index: 2; background: var(--card); vertical-align: bottom; text-align: left; }
+.tabela tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--card); font-weight: 700; color: var(--dourado); border-top: 2px solid var(--roxo); }
+.tabela .fixa { position: sticky; z-index: 1; background: var(--fundo); }
+.tabela thead .fixa, .tabela tfoot .fixa { z-index: 3; background: var(--card); }
+.tabela .sel { left: 0; width: 34px; text-align: center; }
+.tabela .num { left: 34px; width: 40px; text-align: right; color: var(--texto-2); }
+.tabela .quando { left: 74px; min-width: 150px; border-right: 2px solid var(--roxo); }
+.tabela .quando em { display: block; font-style: normal; font-size: 11px; color: var(--laser); }
+.tabela .qtd { text-align: center; color: var(--texto-2); }
+.tabela.pre th.cat { height: 190px; padding: 6px 4px; }
+.tabela.pre th.cat span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; max-height: 180px; white-space: normal; line-height: 1.15; font-weight: 500; }
+.tabela.final th.cat span { display: block; max-width: 140px; white-space: normal; line-height: 1.2; font-weight: 500; }
+.tabela td.sim { text-align: center; color: var(--dourado); font-weight: 700; }
+.tabela.pre td.sim, .tabela.pre td.tot { text-align: center; }
+.tabela.final td.sim { color: var(--texto); background: rgba(248, 212, 110, .07); }
+.tabela tbody tr:hover td { background: #2a1528; }
+.tabela tbody tr:hover td.fixa { background: #2a1528; }
+.tabela tr.rep td { background: rgba(255, 79, 58, .09); }
+.tabela tr.rep td.fixa { background: #2a0f16; }
+.tabela tfoot td.tot b { color: var(--texto); margin-left: 4px; }

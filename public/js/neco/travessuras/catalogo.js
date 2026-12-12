@@ -10,6 +10,11 @@ import { ACOES, comentarJa } from "../acoes.js";
 let n = null;
 let calma = false;
 let rodando = false;
+let modo = "normal";
+
+// "leve": só travessuras leves (não atrapalham escolher um card, ex.: durante a votação final). "normal": todas.
+export function setModo(m) { modo = m === "leve" ? "leve" : "normal"; }
+const sorteaveis = () => ACOES.filter((a) => a.travessura !== false && (modo === "normal" || a.leve));
 
 // Comentário de vez em quando quando a pessoa marca algo.
 export function comentar() {
@@ -21,8 +26,8 @@ async function rodar() {
   if (!pausado() && !rodando) {
     rodando = true;
     try {
-      const principal = pesado(ACOES).rodar(n);
-      if (chance(0.3)) pesado(ACOES.filter((a) => a.leve)).rodar(n).catch(() => {});
+      const principal = pesado(sorteaveis()).rodar(n);
+      if (modo === "normal" && chance(0.3)) pesado(sorteaveis().filter((a) => a.leve)).rodar(n).catch(() => {});
       await principal;
     } catch (e) { console.warn(e); }
     rodando = false;

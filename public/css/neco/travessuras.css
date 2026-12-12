@@ -21,3 +21,43 @@ body.pisca main, body.pisca .palco { filter: invert(1) hue-rotate(180deg); }
 .queimado { box-shadow: 0 0 0 2px var(--laser), 0 0 22px 4px rgba(255, 79, 58, .6); }
 .pichado { color: var(--laser) !important; font-family: Gaegu, cursive; font-size: 1.15em; }
 .filhote { z-index: 2; }
+
+/* reações a um card escolhido (neco/travessuras/card.js) */
+.sobre-card { position: fixed; pointer-events: none; transition: opacity .4s; }
+.sobre-card.some { opacity: 0; }
+.sobre-card.centro { display: grid; place-items: center; }
+.sobre-card.lado { display: flex; align-items: flex-end; justify-content: flex-end; gap: 4px; }
+.sobre-card.lado > .spr { margin-right: -36px; }
+.carimbo-area { display: grid; place-items: center; }
+.carimbo {
+  padding: 4px 10px;
+  border: 4px double #c3122e;
+  border-radius: 8px;
+  color: #c3122e;
+  background: rgba(255, 255, 255, .88);
+  font: 900 clamp(13px, 3.6vw, 18px)/1.05 Cinzel, serif;
+  text-align: center;
+  letter-spacing: .04em;
+  animation: carimba .35s cubic-bezier(.2, 1.8, .4, 1) both;
+}
+@keyframes carimba { from { scale: 3; opacity: 0; } }
+.gatinho { position: absolute; animation: gatinho 1.7s ease-out both; }
+@keyframes gatinho {
+  0% { transform: translate(0, 0) scale(.3); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+}
+.comido { clip-path: inset(0 0 0 70% round 10px); transition: clip-path .5s; }
+.mini-balao {
+  align-self: flex-start;
+  max-width: 170px;
+  padding: 4px 10px;
+  background: #fff;
+  color: #140a14;
+  border: 2px solid var(--escuro);
+  border-radius: 12px;
+  font: 700 15px/1.1 Gaegu, cursive;
+}
+/* cópia do card escolhido onde a reação acontece (jogo/votacao/reacoes.js) */
+.fantasma { position: fixed !important; margin: 0 !important; z-index: 1; transition: opacity .4s, scale .4s, clip-path .5s; }
+.fantasma.some { opacity: 0; scale: .85; }

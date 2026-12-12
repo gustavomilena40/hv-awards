@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Teste da votação final</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/engine/sprite.css">
+<link rel="stylesheet" href="css/neco/travessuras.css">
+<link rel="stylesheet" href="css/telas/telas.css">
+<link rel="stylesheet" href="css/jogo/votacao.css">
+<style>
+  body { padding: 16px; }
+  #saida li.ok { color: #6c6; } #saida li.falha { color: #f66; }
+  iframe { width: 390px; height: 760px; border: 1px solid #555; }
+  .alvo-teste { width: 120px; }
+</style>
+</head>
+<body>
+<h1>Teste da votação final (sem link no site, só em localhost)</h1>
+<p>Põe o D1 local na fase <code>aberta</code>, vota por etapas, recarrega, envia, muda, desfaz, confere o <code>#ensaio</code>
+  e no fim devolve o D1 local à fase <code>pre</code> (ação <code>zerar</code>: apaga os votos <b>locais</b>).
+  Uso: <code>teste-votacao.html?senha=SENHA_DO_.dev.vars</code>. Headless: procure <code>data-fim="ok"</code>.</p>
+<ul id="saida"></ul>
+<div id="area"></div>
+<div id="frames"></div>
+<script type="module">
+import { espera } from "./js/engine/rng.js";
+import { carregar } from "./js/engine/sprite.js";
+import { piadaPara } from "./js/jogo/votacao/piadas.js";
+import { normalizar } from "./js/jogo/votacao/busca.js";
+import { criarEtapas } from "./js/jogo/votacao/etapas.js";
+import { indicadosDe, fotoDe, FOTO_MEME } from "./js/core/config.js";
+import { ACOES, reacoesDeVoto } from "./js/neco/acoes.js";
+
+const saida = document.getElementById("saida");
+const resultados = [];
+async function teste(nome, fn) {
+  try { await fn(); resultados.push([nome, true]); saida.insertAdjacentHTML("beforeend", `<li class="ok" data-ok="1">OK ${nome}</li>`); }
+  catch (e) { resultados.push([nome, false, String(e)]); saida.insertAdjacentHTML("beforeend", `<li class="falha" data-ok="0">FALHA ${nome}: ${e}</li>`); }
+}
+const certo = (c, msg) => { if (!c) throw new Error(msg); };
+async function ate(cond, ms = 6000, msg = "tempo esgotado") {
+  const fim = Date.now() + ms;
+  while (Date.now() < fim) { const v = cond(); if (v) return v; await espera(100); }
+  throw new Error(msg);
+}
+
+// ---- unidades (rodam em qualquer lugar) ----
+await teste("piadas: limites 3, 5 e todas, uma vez cada", () => {
+  const ditas = new Set();
+  const esc = new Map([["a", "x"], ["b", "x"]]);
+  certo(piadaPara(esc, "x", "Xis", 10, ditas) === null, "2 votos não é piada");
+  esc.set("c", "x");
+  const p3 = piadaPara(esc, "x", "Xis", 10, ditas, (l) => l[0]);
+  certo(p3 && p3.includes("Xis"), `limite 3: ${p3}`);
+  certo(piadaPara(esc, "x", "Xis", 10, ditas) === null, "não repete o limite 3");
+  esc.set("d", "x"); esc.set("e", "x");
+  certo(piadaPara(esc, "x", "Xis", 10, ditas), "limite 5");
+  const tudo = new Map([["a", "n"], ["b", "n"], ["c", "n"]]);
+  certo(piadaPara(tudo, "n", "Nic", 3, new Set(), (l) => l[0]).includes("TODAS"), "todas");
+  const nic = piadaPara(new Map([["a", "nic-tchola"], ["b", "nic-tchola"], ["c", "nic-tchola"]]), "nic-tchola", "Nic", 9, new Set(), (l) => l[0]);
+  certo(nic.includes("Nic"), `específica do Nic: ${nic}`);
+});
+await teste("busca ignora acento e caixa", () => {
+  certo(normalizar("Caminhão") === "caminhao" && normalizar("  ÁÉ ") === "ae", "normalizar");
+});
+await teste("etapas: rascunho, descarte e retomar", () => {
+  const mem = new Map();
+  const arm = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+  mem.set("r", JSON.stringify({ "maior-gado": "alan", "sumiu": "alan", "mais-corno": "ninguem" }));
+  const e = criarEtapas(["mais-corno", "maior-gado", "mais-otaku"], { opcoesDe: indicadosDe, armazem: arm, chave: "r" });
+  certo(e.escolhas.size === 1 && e.escolha("maior-gado") === "alan", "descarta categoria e indicado inválidos");
+  certo(JSON.parse(mem.get("r"))["sumiu"] === undefined, "rascunho limpo");
+  certo(e.retomar() === false && e.i === 2, `retoma depois da última: ${e.i}`);
+  e.escolher("mais-corno", "ric");
+  certo(e.payload()[0].categoria === "mais-corno", "payload na ordem das categorias");
+  e.escolher("mais-corno", null);
+  certo(!e.escolha("mais-corno") && JSON.parse(mem.get("r"))["maior-gado"] === "alan", "pular remove");
+  e.apagarRascunho();
+  certo(!mem.has("r"), "apagar");
+});
+await teste("meme sem foto usa a Neco", () => {
+  certo(fotoDe({ id: "meme-x", nome: "X" }) === FOTO_MEME && fotoDe({ id: "alan", nome: "A" }) === null, "fotoDe");
+});
+await teste("ações novas da Neco num card", async () => {
+  await carregar();
+  const novas = ["carimbo", "mergulho", "mordida", "gatinhos", "ligacao"];
+  certo(novas.every((id) => ACOES.find((a) => a.id === id)?.alvo), "no índice com alvo");
+  certo(reacoesDeVoto().length >= 8, "reações de voto");
+  certo(novas.every((id) => ACOES.find((a) => a.id === id).travessura === false), "fora do sorteio de travessuras");
+  const card = document.createElement("button");
+  card.className = "opcao cv alvo-teste";
+  card.innerHTML = `<div class="cv-foto"></div><span class="tit">Alan</span>`;
+  document.getElementById("area").append(card);
+  const n = { falarJa() {}, falar() {}, tocar() { return 100; }, visivel: false, spr: card };
+  for (const id of novas) await Promise.race([ACOES.find((a) => a.id === id).rodar(n, card), espera(5000)]);
+  await espera(600);
+  certo(!document.querySelector(".sobre-card"), "efeitos removidos");
+  card.remove();
+});
+
+// ---- integração: o site de verdade num iframe, contra o D1 local ----
+const senha = new URLSearchParams(location.search).get("senha");
+const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+async function admin(acao, extra = {}) {
+  const r = await fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ senha, acao, ...extra }) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(`${acao}: ${d.erro}`);
+  return d;
+}
+async function abrir(hash = "") {
+  document.getElementById("frames").innerHTML = "";
+  const f = document.createElement("iframe");
+  f.src = `./${hash}`;
+  document.getElementById("frames").append(f);
+  await new Promise((r) => f.addEventListener("load", r, { once: true }));
+  await espera(800);
+  const w = f.contentWindow;
+  w.addEventListener("error", (e) => erros.push(e.message));
+  w.addEventListener("unhandledrejection", (e) => erros.push(String(e.reason)));
+  return w;
+}
+const erros = [];
+const LS = ["hv-abertura-vista", "hv-rascunho-final", "hv-envios-final", "hv-votos-final", "hv-forcar-jogo"];
+const limparLS = () => LS.forEach((k) => localStorage.removeItem(k));
+const apiChamadas = (w) => w.performance.getEntriesByType("resource").filter((e) => e.name.includes("/api/")).length;
+const passoN = (d) => +d.querySelector(".passo-n b")?.textContent;
+
+if (local && senha) {
+  let mexeu = false;
+  try {
+    await teste("fase pre: nada da votação nova aparece", async () => {
+      const v = await admin("ver");
+      certo(v.fase === "pre", `o D1 local precisa estar na fase pre (está em ${v.fase})`);
+      certo(!v.envios_final, "não pode haver votos finais locais antes do teste");
+      limparLS();
+      localStorage.setItem("hv-forcar-jogo", "1");
+      const w = await abrir("");
+      await ate(() => w.document.querySelector(".card"), 6000, "cards da pré");
+      certo(!w.document.querySelector(".jogo, .abertura"), "jogo apareceu na pré");
+    });
+
+    await teste("ensaio: abre na pré, simula envio, sem chamar a API", async () => {
+      const w = await abrir("#ensaio");
+      const d = w.document;
+      await ate(() => d.querySelector(".abertura .ab-pular"), 4000, "abertura");
+      certo(d.querySelector(".faixa-ensaio"), "faixa de ensaio");
+      d.querySelector(".ab-pular").click();
+      await ate(() => d.querySelector(".passo"), 4000, "passo");
+      certo(!d.querySelector(".abertura"), "abertura saiu");
+      certo(!localStorage.getItem("hv-abertura-vista"), "ensaio não grava a abertura vista");
+      certo(d.querySelector(".cv-meme img")?.src.includes("meme-padrao.png"), "meme de exemplo com a imagem padrão");
+      d.querySelector(".cv").click();
+      d.querySelector(".confirmar").click();
+      await ate(() => passoN(d) === 2, 3000, "foi pra 2ª");
+      d.querySelector(".link-rev").click();
+      await ate(() => d.querySelector(".revisao"), 3000, "revisão");
+      d.querySelector(".enviar").click();
+      await ate(() => d.querySelector(".desfazer"), 4000, "enviado");
+      certo(d.querySelector(".jogo-cena").textContent.includes("nada foi enviado"), "aviso de ensaio");
+      certo(!localStorage.getItem("hv-envios-final"), "ensaio gravou hv-envios-final");
+      d.querySelector(".desfazer").click();
+      await ate(() => d.querySelector(".passo"), 3000, "desfazer volta pra votação");
+      certo(apiChamadas(w) === 0, `ensaio chamou a API ${apiChamadas(w)}x`);
+    });
+
+    await teste("ensaio sem animação: texto + Começar", async () => {
+      const w = await abrir("#ensaio+simples");
+      const d = w.document;
+      await ate(() => d.querySelector(".ab-simples .comecar"), 4000, "abertura simples");
+      certo(!d.querySelector(".abertura"), "sem cortina");
+      d.querySelector(".comecar").click();
+      await ate(() => d.querySelector(".passo"), 3000, "passo");
+      await espera(2500);
+      certo(!d.querySelector(".figurantes"), "sem Necos passando");
+    });
+
+    // fase aberta no D1 local
+    await admin("encerrar_pre");
+    mexeu = true;
+    const finalistas = ["maior-gado", "mais-corno", "mais-otaku"];
+    await admin("definir_finalistas", { finalistas });
+    await admin("abrir");
+    const total = finalistas.length + 1; // + melhor-pulcha (extra)
+
+    let w, d;
+    await teste("aberta: abertura, pular, figurantes", async () => {
+      limparLS();
+      localStorage.setItem("hv-forcar-jogo", "1");
+      w = await abrir("");
+      d = w.document;
+      await ate(() => d.querySelector(".abertura .cortina"), 5000, "cortina");
+      d.querySelector(".ab-pular").click();
+      await ate(() => d.querySelector(".passo"), 3000, "passo");
+      certo(localStorage.getItem("hv-abertura-vista") === "1", "abertura vista");
+      certo(d.querySelector(".passo-n").textContent.includes(`/ ${total}`), "progresso");
+      await ate(() => d.querySelector(".figurantes .passante"), 4000, "Neco passando");
+    });
+
+    await teste("aberta: selecionar, desmarcar, confirmar, pular, busca", async () => {
+      const cv = () => [...d.querySelectorAll(".cv")];
+      const conf = () => d.querySelector(".confirmar");
+      certo(conf().disabled, "confirmar começa desligado");
+      cv()[0].click();
+      certo(cv()[0].getAttribute("aria-pressed") === "true" && !conf().disabled, "selecionou");
+      cv()[0].click();
+      certo(cv()[0].getAttribute("aria-pressed") === "false" && conf().disabled, "desmarcou");
+      certo(passoN(d) === 1, "não avança sozinho");
+      cv()[1].click(); conf().click();
+      await ate(() => passoN(d) === 2, 3000, "2ª categoria");
+      const r = JSON.parse(localStorage.getItem("hv-rascunho-final"));
+      certo(Object.keys(r).join() === "maior-gado", `rascunho: ${JSON.stringify(r)}`);
+      d.querySelector(".pular").click();
+      await ate(() => passoN(d) === 3, 3000, "3ª categoria");
+      const q = d.querySelector(".busca input");
+      q.value = "CAMINHAO"; q.dispatchEvent(new w.Event("input"));
+      const vis = cv().filter((c) => !c.hidden);
+      certo(vis.length === 1 && vis[0].dataset.ind === "caminhao", `busca: ${vis.map((c) => c.dataset.ind)}`);
+      q.value = "zzz"; q.dispatchEvent(new w.Event("input"));
+      certo(!d.querySelector(".vazio").hidden, "ninguém com esse nome");
+      q.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      certo(q.value === "" && cv().every((c) => !c.hidden), "Esc limpa");
+      // teclado: foco no 1º card, seta pra direita, Enter confirma
+      cv()[0].focus();
+      cv()[0].dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      certo(d.activeElement === cv()[1], "seta troca de card");
+      const ind = cv()[1].dataset.ind;
+      d.activeElement.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await ate(() => passoN(d) === 4, 3000, "Enter confirmou");
+      certo(JSON.parse(localStorage.getItem("hv-rascunho-final"))["mais-otaku"] === ind, "Enter gravou");
+      certo(d.querySelectorAll(".mv-linha:not(.vazia)").length === 2, "Meus votos com 2");
+      certo(d.querySelector(".mv-aba").textContent.includes("(2)"), "aba Meus votos (2)");
+    });
+
+    await teste("aberta: recarregar no meio mantém o rascunho", async () => {
+      w.location.reload();
+      await espera(1500);
+      d = w.document;
+      w.addEventListener("error", (e) => erros.push(e.message));
+      await ate(() => d.querySelector(".passo"), 5000, "passo depois de recarregar");
+      certo(!d.querySelector(".abertura"), "não repete a abertura");
+      certo(passoN(d) === 4, `retomou na ${passoN(d)}`);
+      certo(d.querySelectorAll(".mv-linha:not(.vazia)").length === 2, "painel com o rascunho");
+      // linha do painel volta pra categoria
+      d.querySelector(".mv-linha[data-i='1']").click();
+      await ate(() => passoN(d) === 2, 3000, "painel levou pra 2ª");
+    });
+
+    let envio1;
+    await teste("aberta: revisão e envio", async () => {
+      d.querySelector(".link-rev").click();
+      await ate(() => d.querySelector(".revisao"), 3000, "revisão");
+      certo(d.querySelectorAll(".rev-item").length === total, "todas na revisão");
+      certo(d.querySelectorAll(".rev-item.vazia").length === total - 2, "puladas");
+      certo(d.querySelector(".rev-resumo").textContent.includes("puladas"), "avisa puladas");
+      d.querySelector(".enviar").click();
+      await ate(() => d.querySelector(".desfazer"), 5000, "enviado");
+      envio1 = JSON.parse(localStorage.getItem("hv-envios-final") || "[]")[0];
+      certo(envio1, "hv-envios-final");
+      certo(!localStorage.getItem("hv-rascunho-final"), "rascunho apagado");
+      certo(d.querySelectorAll(".resumo-votos li").length === 2, "resumo Meus votos");
+      const lista = (await admin("envios", { rodada: "final" })).envios;
+      certo(lista.length === 1 && lista[0].itens.length === 2, `servidor: ${JSON.stringify(lista)}`);
+    });
+
+    await teste("aberta: recarregar depois de enviar começa em enviado", async () => {
+      w.location.reload();
+      await espera(1500);
+      d = w.document;
+      await ate(() => d.querySelector(".desfazer"), 5000, "enviado");
+      certo(d.querySelectorAll(".resumo-votos li").length === 2, "resumo depois de recarregar");
+    });
+
+    await teste("aberta: mudar meu voto substitui o envio", async () => {
+      d.querySelector(".mudar").click();
+      await ate(() => d.querySelector(".passo"), 3000, "votação");
+      certo(passoN(d) === 1 && d.querySelector(".ja-votou"), "aviso de envio anterior");
+      certo(d.querySelector(".cv[aria-pressed='true']"), "escolha preenchida");
+      const outro = d.querySelector(".cv[aria-pressed='false']");
+      outro.click();
+      d.querySelector(".confirmar").click();
+      await ate(() => passoN(d) === 2, 3000, "2ª");
+      d.querySelector(".link-rev").click();
+      await ate(() => d.querySelector(".revisao .enviar"), 3000, "revisão");
+      d.querySelector(".enviar").click();
+      await ate(() => d.querySelector(".desfazer"), 5000, "enviado");
+      const env2 = JSON.parse(localStorage.getItem("hv-envios-final"))[0];
+      certo(env2 && env2 !== envio1, "novo envio");
+      const lista = (await admin("envios", { rodada: "final" })).envios;
+      certo(lista.length === 1 && lista[0].envio === env2, "substituiu no servidor");
+      certo(lista[0].itens.some(([c, i]) => c === "maior-gado" && i === outro.dataset.ind), "voto mudado");
+    });
+
+    await teste("aberta: desfazer apaga no servidor e volta a votação", async () => {
+      d.querySelector(".desfazer").click();
+      await ate(() => d.querySelector(".passo"), 5000, "votação");
+      certo(!localStorage.getItem("hv-envios-final") && !localStorage.getItem("hv-votos-final"), "storage limpo");
+      certo(JSON.parse(localStorage.getItem("hv-rascunho-final") || "{}")["maior-gado"], "votos voltaram como rascunho");
+      const lista = (await admin("envios", { rodada: "final" })).envios;
+      certo(lista.length === 0, "servidor sem envios");
+    });
+
+    await teste("sem erros no console do site", () => certo(!erros.length, erros.join(" | ")));
+  } catch (e) {
+    await teste("integração", () => { throw e; });
+  } finally {
+    // devolve o D1 local à fase pre e apaga os votos de teste
+    if (mexeu) {
+      const fim = await admin("envios", { rodada: "final" }).catch(() => null);
+      if (fim?.envios.length) await admin("cancelar_envios", { rodada: "final", envios: fim.envios.map((e) => e.envio) }).catch(() => {});
+      await admin("zerar", { confirmar: "ZERAR" }).catch((e) => resultados.push(["zerar", false, String(e)]));
+    }
+    limparLS();
+    document.getElementById("frames").innerHTML = "";
+  }
+} else {
+  saida.insertAdjacentHTML("beforeend", `<li>Integração pulada (precisa de localhost e ?senha=).</li>`);
+}
+
+document.body.dataset.fim = resultados.every((r) => r[1]) ? "ok" : "falha";
+console.log("TESTE-VOTACAO", JSON.stringify(resultados));
+</script>
+</body>
+</html>

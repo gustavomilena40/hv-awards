@@ -1,0 +1,21 @@
+// Card de uma opção de voto: foto quadrada, nome, selo "meme". Estado selecionado em aria-pressed.
+// O nome é o 1º <span> do card (.tit): as travessuras que picham nomes (renomeia) procuram por ele.
+
+import { fotoDe, ehMeme } from "../../core/config.js";
+import { esc } from "../../core/util.js";
+
+const iniciais = (nome) => nome.split(/\s+/).slice(0, 2).map((p) => p[0] ?? "").join("").toUpperCase();
+
+// Foto (ou iniciais, pra indicado de texto sem foto).
+export function fotoHtml(m, cls = "cv-foto") {
+  const f = fotoDe(m);
+  return f
+    ? `<div class="${cls}"><img src="${esc(f)}" alt="" loading="lazy" decoding="async" width="256" height="256"></div>`
+    : `<div class="${cls} sem-foto"><b>${esc(iniciais(m.nome))}</b></div>`;
+}
+
+export function cardHtml(m, selecionado = false) {
+  const meme = ehMeme(m.id);
+  return `<button type="button" class="opcao cv${meme ? " cv-meme" : ""}" aria-pressed="${selecionado}"
+    data-ind="${esc(m.id)}" data-nome="${esc(m.nome)}">${fotoHtml(m)}<span class="tit">${esc(m.nome)}</span>${meme ? `<span class="selo" aria-label="opção meme">meme</span>` : ""}<span class="cv-check" aria-hidden="true">✓</span></button>`;
+}

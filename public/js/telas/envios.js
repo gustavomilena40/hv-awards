@@ -4,15 +4,17 @@
 import { api } from "../core/api.js";
 import { esc, meusEnvios, guardarEnvios } from "../core/util.js";
 
-export function obrigado(main, ctx, titulo, texto, deNovo, rodada) {
-  main.innerHTML = `<div class="aviso"><h2>${esc(titulo)}</h2><p>${esc(texto)}</p>
+// opts.html: conteúdo extra (já escapado) antes dos botões, ex.: o resumo "Meus votos" da votação final.
+// opts.aoDesfazer: troca o desfazer padrão (ex.: o ensaio, que não chama a API).
+export function obrigado(main, ctx, titulo, texto, deNovo, rodada, { html = "", aoDesfazer } = {}) {
+  main.innerHTML = `<div class="aviso"><h2>${esc(titulo)}</h2><p>${esc(texto)}</p>${html}
     <div class="acoes-voto">
       <button class="secundario mudar">Mudar meu voto</button>
       <button class="secundario desfazer">Desfazer esse envio</button>
     </div>
     <p class="nota">Se mandar de novo deste aparelho, o envio anterior é substituído.</p></div>`;
   main.querySelector(".mudar").onclick = deNovo;
-  main.querySelector(".desfazer").onclick = () => desfazer(ctx, rodada, deNovo);
+  main.querySelector(".desfazer").onclick = aoDesfazer ?? (() => desfazer(ctx, rodada, deNovo));
   ctx.neco.falar("Valeu, nya!");
   ctx.neco.tocar("cats");
   scrollTo({ top: 0, behavior: "smooth" });

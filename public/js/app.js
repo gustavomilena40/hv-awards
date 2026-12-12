@@ -13,6 +13,12 @@ import { abrirAdmin } from "./telas/admin.js";
 import * as pre from "./telas/pre.js";
 import * as voto from "./telas/voto.js";
 import * as revelacao from "./telas/revelacao.js";
+import * as jogo from "./jogo/index.js";
+import { ehEnsaio, forcado } from "./jogo/modo.js";
+
+// Na fase "aberta", a votação final nova (jogo/) no lugar da lista antiga (telas/voto.js).
+// TODO Gustavo: confirmar a troca. Com false, a nova só aparece com #jogo ou hv-forcar-jogo=1.
+const JOGO_NA_FINAL = true;
 
 const $ = (s) => document.querySelector(s);
 const main = $("#tela");
@@ -60,6 +66,9 @@ const ctx = {
 async function recarregar() {
   pausar("revelacao", false);
   document.body.classList.remove("revelando");
+  jogo.desmontar();
+  // Ensaio pro Gustavo revisar: monta a votação final com uma amostra, em qualquer fase, sem chamar a API.
+  if (ehEnsaio()) return jogo.montar(main, ctx, jogo.amostraEnsaio(), { ensaio: true });
   let e;
   try {
     e = await api.estado();
@@ -73,7 +82,10 @@ async function recarregar() {
     case "pre_encerrada":
       ctx.header("Pré-votação encerrada", "As categorias oficiais estão sendo definidas.");
       return ctx.aviso("Contando os votos", "A Neco está contando nos dedos. Assim que as categorias oficiais saírem, a votação abre aqui mesmo.", "1, 2, 3… nya?");
-    case "aberta": return voto.montar(main, ctx, oficiais(e.finalistas));
+    case "aberta":
+      return JOGO_NA_FINAL || forcado()
+        ? jogo.montar(main, ctx, oficiais(e.finalistas))
+        : voto.montar(main, ctx, oficiais(e.finalistas));
     case "encerrada":
       ctx.header("Votação encerrada", "Os envelopes estão lacrados.");
       return ctx.aviso("Urnas fechadas", "A cerimônia vem aí. Fica de olho no grupo.", "Segredo, nya!");
@@ -101,4 +113,13 @@ ligarFuria(neco);
   checar();
 }
 iniciarTravessuras(neco);
+// Entrar ou sair do #ensaio sem recarregar a página.
+{
+  let ensaio = ehEnsaio();
+  addEventListener("hashchange", () => {
+    if (ehEnsaio() === ensaio) return;
+    ensaio = ehEnsaio();
+    recarregar();
+  });
+}
 recarregar();

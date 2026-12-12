@@ -93,7 +93,18 @@ export const oficiais = (finalistas) => [...finalistas, ...EXTRAS.map((c) => c.i
 
 export const categoria = (id) => CANDIDATAS.find((c) => c.id === id) ?? EXTRAS.find((c) => c.id === id);
 // Opções meme por categoria (somadas aos indicados). ids com prefixo "meme-", que caibam em /^[a-z0-9-]{1,40}$/.
+// Sem foto, a opção usa FOTO_MEME (a Neco). Exemplo:
+//   "vilao-do-ano": [
+//     { id: "meme-menos-chagas", nome: "Qualquer um menos o Chagas" },
+//     { id: "meme-neco", nome: "A própria Neco", foto: "assets/neco/meme-padrao.png" },
+//   ],
+// TODO Gustavo: quais categorias recebem "Qualquer um menos o Chagas", a Neco e os outros memes.
 export const MEMES = {};
+
+export const FOTO_MEME = "assets/neco/meme-padrao.png";
+export const ehMeme = (id) => id.startsWith("meme-");
+// Foto de um indicado: a própria, a da Neco pra meme sem foto, ou null.
+export const fotoDe = (m) => m.foto ?? (ehMeme(m.id) ? FOTO_MEME : null);
 
 export const indicadosDe = (id) => [
   ...(INDICADOS_PROPRIOS[id]?.length ? INDICADOS_PROPRIOS[id] : MEMBROS),

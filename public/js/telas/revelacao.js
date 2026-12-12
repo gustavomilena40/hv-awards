@@ -1,6 +1,6 @@
 // Revelação: categoria por categoria, com envelope, entrada da Neco e placar.
 
-import { categoria, indicadosDe } from "../core/config.js";
+import { categoria, indicadosDe, fotoDe } from "../core/config.js";
 import { api } from "../core/api.js";
 import { aplicar, duracao } from "../engine/sprite.js";
 import { som } from "../engine/som.js";
@@ -20,10 +20,10 @@ export async function montar(main, ctx, senha) {
   const cats = dados.finalistas;
   let i = 0;
 
-  const membro = (cat, ind) => indicadosDe(cat).find((m) => m.id === ind) ?? { nome: ind };
+  const membro = (cat, ind) => indicadosDe(cat).find((m) => m.id === ind) ?? { id: ind, nome: ind };
   const nomeDe = (cat, ind) => membro(cat, ind).nome;
   const foto = (cat, ind, cls) => {
-    const f = membro(cat, ind).foto;
+    const f = fotoDe(membro(cat, ind));
     return f ? `<img class="${cls}" src="${f}" alt="">` : "";
   };
 

@@ -149,7 +149,8 @@ if (location.hash === "#integra" && ["localhost", "127.0.0.1"].includes(location
     certo(w.travessuras, "window.travessuras");
     certo(w.document.querySelectorAll(".card").length > 0, "cards da pré");
     const todas = Object.keys(w.travessuras);
-    certo(todas.length === 14, `14 travessuras: ${todas}`);
+    // 14 travessuras + 5 reações a card da votação final (neco/travessuras/card.js)
+    certo(todas.length === 19, `19 ações: ${todas}`);
     for (const nome of todas) await Promise.race([w.travessuras[nome](), espera(nome === "teleporte" ? 9000 : 6000)]);
     await espera(1500);
     certo(!w.document.querySelector(".palco-neco.sumida"), "neco voltou do teleporte");

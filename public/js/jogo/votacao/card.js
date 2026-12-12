@@ -14,8 +14,12 @@ export function fotoHtml(m, cls = "cv-foto") {
     : `<div class="${cls} sem-foto"><b>${esc(iniciais(m.nome))}</b></div>`;
 }
 
+// Com m.zoom (foto grande), o card vem num .cv-wrap com a lupa ao lado (botão irmão, não dentro do card).
 export function cardHtml(m, selecionado = false) {
   const meme = ehMeme(m.id);
-  return `<button type="button" class="opcao cv${meme ? " cv-meme" : ""}" aria-pressed="${selecionado}"
+  const card = `<button type="button" class="opcao cv${meme ? " cv-meme" : ""}" aria-pressed="${selecionado}"
     data-ind="${esc(m.id)}" data-nome="${esc(m.nome)}">${fotoHtml(m)}<span class="tit">${esc(m.nome)}</span>${meme ? `<span class="selo" aria-label="opção meme">meme</span>` : ""}<span class="cv-check" aria-hidden="true">✓</span></button>`;
+  return m.zoom
+    ? `<div class="cv-wrap">${card}<button type="button" class="cv-lupa" data-zoom="${esc(m.zoom)}" data-nome="${esc(m.nome)}" aria-label="Ampliar a foto de ${esc(m.nome)}">🔍</button></div>`
+    : card;
 }

@@ -71,15 +71,15 @@ export const CANDIDATAS = [
 export const INDICADOS_PROPRIOS = {
   // "briga-do-ano": [],
   // "drama-de-relacionamento": [],
-  // Gerado por: python tools/build_fotos.py ../Pulchaverso pulchaverso
+  // Gerado por: python tools/build_fotos.py ../Pulchaverso pulchaverso --grande 900 (zoom = foto grande, só no zoom)
   "melhor-pulcha": [
-    { id: "cavalinho-rabaixado", nome: "Cavalinho rabaixado", foto: "assets/pulchaverso/cavalinho-rabaixado.jpg" },
-    { id: "elefante", nome: "Elefante", foto: "assets/pulchaverso/elefante.jpg" },
-    { id: "eva", nome: "Eva", foto: "assets/pulchaverso/eva.jpg" },
-    { id: "mongol", nome: "Mongol", foto: "assets/pulchaverso/mongol.jpg" },
-    { id: "pastor", nome: "Pastor", foto: "assets/pulchaverso/pastor.jpg" },
-    { id: "pulcha-genderbender", nome: "Pulcha genderbender", foto: "assets/pulchaverso/pulcha-genderbender.jpg" },
-    { id: "pulcha-gnomo", nome: "Pulcha gnomo", foto: "assets/pulchaverso/pulcha-gnomo.jpg" },
+    { id: "cavalinho-rabaixado", nome: "Cavalinho rabaixado", foto: "assets/pulchaverso/cavalinho-rabaixado.jpg", zoom: "assets/pulchaverso/grande/cavalinho-rabaixado.jpg" },
+    { id: "elefante", nome: "Elefante", foto: "assets/pulchaverso/elefante.jpg", zoom: "assets/pulchaverso/grande/elefante.jpg" },
+    { id: "eva", nome: "Eva", foto: "assets/pulchaverso/eva.jpg", zoom: "assets/pulchaverso/grande/eva.jpg" },
+    { id: "mongol", nome: "Mongol", foto: "assets/pulchaverso/mongol.jpg", zoom: "assets/pulchaverso/grande/mongol.jpg" },
+    { id: "pastor", nome: "Pastor", foto: "assets/pulchaverso/pastor.jpg", zoom: "assets/pulchaverso/grande/pastor.jpg" },
+    { id: "pulcha-genderbender", nome: "Pulcha genderbender", foto: "assets/pulchaverso/pulcha-genderbender.jpg", zoom: "assets/pulchaverso/grande/pulcha-genderbender.jpg" },
+    { id: "pulcha-gnomo", nome: "Pulcha gnomo", foto: "assets/pulchaverso/pulcha-gnomo.jpg", zoom: "assets/pulchaverso/grande/pulcha-gnomo.jpg" },
   ],
 };
 

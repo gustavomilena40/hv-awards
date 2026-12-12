@@ -30,7 +30,7 @@ export async function laser(n, alvo) {
   for (let tiro = 0; tiro < 2; tiro++) {
     n.tocar("laser");
     await espera(320);
-    feixe(n.spr, escala(), { virado: true });
+    feixe(n.spr, n.escala ?? escala(), { virado: n.virado ?? true });
     const a = alvo ?? sorteio(naTela(".card, .opcao, .cat-voto"));
     if (a) setTimeout(() => queimar(a), 150);
     await espera(900);

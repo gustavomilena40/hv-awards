@@ -1,9 +1,31 @@
-// Revisão: todas as categorias com a escolha, pra trocar qualquer uma, e o envio.
-// Envio: pausar("envio") → servico.votar → enviado. Em erro, a Neco fala a mensagem do servidor e nada se perde.
+// Revisão = "lacrar os envelopes": cada categoria é um envelope com a escolha, pra trocar qualquer uma.
+// Envio: pausar("envio") → servico.votar → (com visual) carimbo "LACRADO" e os envelopes voam → enviado.
+// Em erro, a Neco fala a mensagem do servidor e nada se perde.
 
 import { pausar } from "../../core/pausa.js";
 import { esc } from "../../core/util.js";
+import { espera } from "../../engine/rng.js";
+import { som } from "../../engine/som.js";
 import { fotoHtml } from "./card.js";
+import { LACRAR } from "../cerimonia/falas.js";
+
+// Carimbo por cima da lista e os envelopes subindo, um atrás do outro.
+async function lacrar(sec, neco) {
+  const lista = sec.querySelector(".rev-lista");
+  const carimbo = document.createElement("div");
+  carimbo.className = "lacre";
+  carimbo.innerHTML = `<span class="carimbo">${LACRAR}</span>`;
+  lista.append(carimbo);
+  neco.tocar("hit");
+  som("clique");
+  await espera(700);
+  const itens = [...lista.querySelectorAll(".rev-item")];
+  itens.forEach((it, k) => it.animate(
+    [{ transform: "none", opacity: 1 }, { transform: "translateY(-60vh) rotate(-8deg) scale(.6)", opacity: 0 }],
+    { duration: 700, delay: k * 45, easing: "cubic-bezier(.5, 0, .8, .4)", fill: "forwards" },
+  ));
+  await espera(700 + itens.length * 45);
+}
 
 export function revisao(el, j) {
   const { etapas, ctx, painel, servico } = j;
@@ -14,7 +36,7 @@ export function revisao(el, j) {
 
   el.innerHTML = `
     <section class="revisao" aria-labelledby="rev-tit">
-      <h2 id="rev-tit" class="passo-tit" tabindex="-1">Revisão</h2>
+      <div class="marquise"><h2 id="rev-tit" class="passo-tit" tabindex="-1">Seus envelopes</h2></div>
       <p class="rev-resumo">${n} de ${etapas.total} categorias votadas${puladas ? ` · <b>${puladas} pulada${puladas > 1 ? "s" : ""}</b> (tudo bem, dá pra mandar assim)` : ""}. Toque numa pra trocar.</p>
       <ol class="rev-lista">
         ${etapas.cats.map((cat, i) => {
@@ -29,11 +51,11 @@ export function revisao(el, j) {
       ${j.ensaio ? `<p class="nota-ensaio">Ensaio: o envio é simulado, nada vai pro servidor.</p>` : ""}
       <div class="barra barra-passo">
         <button type="button" class="secundario voltar">Voltar</button>
-        <button type="button" class="principal enviar" ${n ? "" : "disabled"}>Enviar meus votos</button>
+        <button type="button" class="principal enviar" ${n ? "" : "disabled"}>Lacrar e enviar</button>
       </div>
     </section>`;
   j.aviso?.(el.querySelector(".revisao"));
-  ctx.neco.falar(n === 0 ? "Nenhum voto? Escolhe pelo menos 1, nya!" : puladas ? `Pulou ${puladas}. Manda assim mesmo?` : "Tudo certo? Manda pro palco, nya!");
+  ctx.neco.falar(n === 0 ? "Nenhum voto? Escolhe pelo menos 1, nya!" : puladas ? `Pulou ${puladas}. Lacro assim mesmo?` : "Tudo certo? Eu lacro os envelopes, nya!");
 
   return new Promise((ir) => {
     j.sair = ir;
@@ -57,12 +79,13 @@ export function revisao(el, j) {
       try {
         await servico.votar(etapas.payload(), etapas.paraObjeto());
         etapas.apagarRascunho();
+        if (j.visual && !j.rapido) await lacrar(el.querySelector(".revisao"), ctx.neco);
         j.revisando = false;
         ir("enviado");
       } catch (e) {
         ctx.neco.falarJa(e.message, 4000);
         enviar.disabled = false;
-        enviar.textContent = "Enviar meus votos";
+        enviar.textContent = "Lacrar e enviar";
       } finally {
         pausar("envio", false);
       }

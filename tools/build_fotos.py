@@ -1,8 +1,10 @@
 """Recorta as fotos de membros/ em quadrados leves e imprime a lista MEMBROS pro config.js.
 
-uso: python tools/build_fotos.py [pasta_origem] [subpasta_saida]
+uso: python tools/build_fotos.py [pasta_origem] [subpasta_saida] [--grande N]
   ex.: python tools/build_fotos.py ../membros membros
-       python tools/build_fotos.py ../Pulchaverso pulchaverso
+       python tools/build_fotos.py ../Pulchaverso pulchaverso --grande 900
+  --grande N: grava também <subpasta>/grande/<id>.jpg (N px no lado maior, sem recorte) pro zoom,
+  e o item ganha "zoom".
 """
 import json
 import re
@@ -13,8 +15,14 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 RAIZ = Path(__file__).resolve().parent.parent
-ORIGEM = Path(sys.argv[1] if len(sys.argv) > 1 else RAIZ.parent / "membros")
-SUB = sys.argv[2] if len(sys.argv) > 2 else "membros"
+ARGS = sys.argv[1:]
+GRANDE = None
+if "--grande" in ARGS:
+    i = ARGS.index("--grande")
+    GRANDE = int(ARGS[i + 1])
+    del ARGS[i:i + 2]
+ORIGEM = Path(ARGS[0] if len(ARGS) > 0 else RAIZ.parent / "membros")
+SUB = ARGS[1] if len(ARGS) > 1 else "membros"
 SAIDA = RAIZ / "public" / "assets" / SUB
 LADO = 256
 
@@ -43,7 +51,14 @@ def main():
         y = int((h - lado) * 0.25)
         img = img.crop((x, y, x + lado, y + lado)).resize((LADO, LADO), Image.LANCZOS)
         img.save(SAIDA / f"{id_}.jpg", quality=82, optimize=True, progressive=True)
-        membros.append({"id": id_, "nome": nome, "foto": f"assets/{SUB}/{id_}.jpg"})
+        item = {"id": id_, "nome": nome, "foto": f"assets/{SUB}/{id_}.jpg"}
+        if GRANDE:
+            g = ImageOps.exif_transpose(Image.open(arq)).convert("RGB")
+            g.thumbnail((GRANDE, GRANDE), Image.LANCZOS)
+            (SAIDA / "grande").mkdir(exist_ok=True)
+            g.save(SAIDA / "grande" / f"{id_}.jpg", quality=80, optimize=True, progressive=True)
+            item["zoom"] = f"assets/{SUB}/grande/{id_}.jpg"
+        membros.append(item)
     total = sum(p.stat().st_size for p in SAIDA.glob("*.jpg"))
     print(f"// {len(membros)} itens, {total // 1024} KB de fotos")
     for m in membros:

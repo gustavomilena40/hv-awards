@@ -4,6 +4,8 @@
 import { esc } from "../core/util.js";
 import { obrigado } from "../telas/envios.js";
 import { fotoHtml } from "./votacao/card.js";
+import { confete } from "../engine/fx.js";
+import { URNA } from "./cerimonia/falas.js";
 
 function resumo(etapas, votos) {
   const linhas = etapas.cats.filter((c) => votos[c]).map((cat) => {
@@ -42,6 +44,17 @@ export function enviado(el, j) {
       }),
     });
     el.querySelector(".fim").onclick = () => ir("final");
+    // a urna com os envelopes
+    const urna = document.createElement("div");
+    urna.className = "urna";
+    urna.setAttribute("aria-hidden", "true");
+    urna.innerHTML = `<div class="urna-fenda"></div><span>HV 2026</span>`;
+    el.querySelector(".aviso").prepend(urna);
+    if (j.visual) {
+      urna.classList.add("chega");
+      setTimeout(() => urna.isConnected && confete(urna, { qtd: j.rapido ? 14 : 40 }), 350);
+      ctx.neco.falarJa(URNA, 3000);
+    }
   });
 }
 

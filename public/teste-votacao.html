@@ -32,6 +32,7 @@ import { normalizar } from "./js/jogo/votacao/busca.js";
 import { criarEtapas } from "./js/jogo/votacao/etapas.js";
 import { indicadosDe, fotoDe, FOTO_MEME } from "./js/core/config.js";
 import { ACOES, reacoesDeVoto } from "./js/neco/acoes.js";
+import { DEMOROU } from "./js/jogo/cerimonia/falas.js";
 
 const saida = document.getElementById("saida");
 const resultados = [];
@@ -122,7 +123,7 @@ async function abrir(hash = "") {
   return w;
 }
 const erros = [];
-const LS = ["hv-abertura-vista", "hv-rascunho-final", "hv-envios-final", "hv-votos-final", "hv-forcar-jogo"];
+const LS = ["hv-abertura-vista", "hv-rascunho-final", "hv-envios-final", "hv-votos-final", "hv-forcar-jogo", "hv-modo-rapido"];
 const limparLS = () => LS.forEach((k) => localStorage.removeItem(k));
 const apiChamadas = (w) => w.performance.getEntriesByType("resource").filter((e) => e.name.includes("/api/")).length;
 const passoN = (d) => +d.querySelector(".passo-n b")?.textContent;
@@ -138,8 +139,44 @@ if (local && senha) {
       localStorage.setItem("hv-forcar-jogo", "1");
       const w = await abrir("");
       await ate(() => w.document.querySelector(".card"), 6000, "cards da pré");
+      certo(getComputedStyle(w.document.querySelector(".palco-neco")).display !== "none", "Neco do header na pré");
       certo(!w.document.querySelector(".jogo, .abertura"), "jogo apareceu na pré");
     });
+
+    await teste("cerimônia (ensaio): chegada, desfile, apresentadora, zoom, demorou", async () => {
+      const w = await abrir("#ensaio");
+      const d = w.document;
+      await ate(() => d.querySelector(".abertura .ab-pular"), 4000, "abertura");
+      d.querySelector(".ab-pular").click();
+      await ate(() => d.querySelector(".chegada"), 3000, "chegada");
+      await ate(() => d.querySelector(".ch-neco .spr")?.dataset.anim === "idle-cartola", 6000, "cartola caiu");
+      d.querySelector(".ch-pular").click();
+      await ate(() => d.querySelector(".desfile"), 3000, "desfile");
+      certo(d.querySelectorAll(".df-lista li").length === 16, `desfile com ${d.querySelectorAll(".df-lista li").length}`);
+      certo(!d.querySelector(".palco-cer").hidden, "apresentadora no palco");
+      certo(getComputedStyle(d.querySelector(".palco-neco")).display === "none", "Neco do header some");
+      await ate(() => d.querySelector(".passo"), 7000, "desfile termina sozinho");
+      certo(d.querySelector(".pc-balao").textContent.length > 0, "apresentadora fala");
+      certo(d.querySelector(".passo-n").textContent.includes("/ 16"), "16 categorias no ensaio");
+      // Pulchaverso: última categoria, pelo painel
+      d.querySelector(".mv-linha[data-i='15']").click();
+      await ate(() => d.querySelector(".cv-lupa"), 3000, "lupa");
+      const lupa = d.querySelector(".cv-lupa");
+      lupa.click();
+      certo(d.querySelector(".zoom img")?.src.includes("/grande/"), "zoom abriu com a foto grande");
+      certo(!d.querySelector(".jogo .cv[aria-pressed='true']"), "lupa não seleciona");
+      w.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape" }));
+      certo(!d.querySelector(".zoom"), "Esc fecha o zoom");
+      const card = lupa.parentElement.querySelector(".cv");
+      card.dispatchEvent(new w.MouseEvent("dblclick", { bubbles: true }));
+      certo(d.querySelector(".zoom") && card.getAttribute("aria-pressed") === "true", "toque duplo: zoom + selecionado");
+      d.querySelector(".zoom-fechar").click();
+      certo(!d.querySelector(".zoom"), "× fecha");
+      // sem mexer por 15 s, a apresentadora reclama
+      await espera(16500);
+      certo(DEMOROU.includes(d.querySelector(".pc-balao").textContent), `demorou: ${d.querySelector(".pc-balao").textContent}`);
+    });
+    localStorage.setItem("hv-modo-rapido", "1");
 
     await teste("ensaio: abre na pré, simula envio, sem chamar a API", async () => {
       const w = await abrir("#ensaio");
@@ -151,7 +188,7 @@ if (local && senha) {
       certo(!d.querySelector(".abertura"), "abertura saiu");
       certo(!localStorage.getItem("hv-abertura-vista"), "ensaio não grava a abertura vista");
       certo(d.querySelector(".cv-meme img")?.src.includes("meme-padrao.png"), "meme de exemplo com a imagem padrão");
-      d.querySelector(".cv").click();
+      d.querySelector(".jogo .cv").click();
       d.querySelector(".confirmar").click();
       await ate(() => passoN(d) === 2, 3000, "foi pra 2ª");
       d.querySelector(".link-rev").click();
@@ -188,6 +225,7 @@ if (local && senha) {
     await teste("aberta: abertura, pular, figurantes", async () => {
       limparLS();
       localStorage.setItem("hv-forcar-jogo", "1");
+      localStorage.setItem("hv-modo-rapido", "1");
       w = await abrir("");
       d = w.document;
       await ate(() => d.querySelector(".abertura .cortina"), 5000, "cortina");
@@ -199,7 +237,7 @@ if (local && senha) {
     });
 
     await teste("aberta: selecionar, desmarcar, confirmar, pular, busca", async () => {
-      const cv = () => [...d.querySelectorAll(".cv")];
+      const cv = () => [...d.querySelectorAll(".jogo .cv")];
       const conf = () => d.querySelector(".confirmar");
       certo(conf().disabled, "confirmar começa desligado");
       cv()[0].click();
@@ -276,8 +314,8 @@ if (local && senha) {
       d.querySelector(".mudar").click();
       await ate(() => d.querySelector(".passo"), 3000, "votação");
       certo(passoN(d) === 1 && d.querySelector(".ja-votou"), "aviso de envio anterior");
-      certo(d.querySelector(".cv[aria-pressed='true']"), "escolha preenchida");
-      const outro = d.querySelector(".cv[aria-pressed='false']");
+      certo(d.querySelector(".jogo .cv[aria-pressed='true']"), "escolha preenchida");
+      const outro = d.querySelector(".jogo .cv[aria-pressed='false']");
       outro.click();
       d.querySelector(".confirmar").click();
       await ate(() => passoN(d) === 2, 3000, "2ª");

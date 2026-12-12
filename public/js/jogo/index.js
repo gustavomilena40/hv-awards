@@ -1,4 +1,5 @@
-// Votação final como experiência: abertura → votação em etapas → revisão → enviado → final.
+// Votação final como cerimônia: abertura → chegada da apresentadora → desfile das categorias →
+// votação em etapas → revisão (envelopes) → enviado (urna) → final.
 //   montar(main, ctx, finalistas, { ensaio })   finalistas = oficiais(...) (já com as extras)
 //   desmontar()                                  app.js chama antes de trocar de tela
 //
@@ -7,7 +8,11 @@
 // #ensaio: amostra das CANDIDATAS, envio simulado, sem nenhuma chamada à API e sem gravar hv-envios-final.
 //
 // Storage: hv-abertura-vista (abertura vista), hv-rascunho-final (rascunho), hv-votos-final (o último envio,
-// pro resumo "Meus votos" depois de recarregar). No ensaio o rascunho fica no sessionStorage.
+// pro resumo "Meus votos" depois de recarregar), hv-modo-rapido (pula desfile, anúncios e entradas).
+// No ensaio o rascunho fica no sessionStorage.
+//
+// Uma Neco só: durante o jogo a Neco do header some e a apresentadora de cartola (neco/apresentadora)
+// fica no palco preso no topo; ctx.neco, as travessuras e as reações passam a ser ela.
 
 import { api } from "../core/api.js";
 import { CANDIDATAS, oficiais, indicadosDe } from "../core/config.js";
@@ -15,7 +20,9 @@ import { esc, meusEnvios, guardarEnvios } from "../core/util.js";
 import { pausar } from "../core/pausa.js";
 import { espera } from "../engine/rng.js";
 import { rodarRoteiro } from "../engine/roteiro.js";
-import { setModo } from "../neco/travessuras/catalogo.js";
+import { setModo, usarNeco } from "../neco/travessuras/catalogo.js";
+import { Apresentadora } from "../neco/apresentadora.js";
+import { som } from "../engine/som.js";
 import { desfazer, avisoEnvioAnterior } from "../telas/envios.js";
 import { visualLigado } from "./modo.js";
 import { criarEtapas } from "./votacao/etapas.js";
@@ -28,12 +35,17 @@ import { cortina } from "./abertura/cortina.js";
 import { intro } from "./abertura/intro.js";
 import { homenagem, temFoto, homenagemHtml } from "./abertura/homenagem.js";
 import { TITULO, INTRO, COMECAR } from "./abertura/falas.js";
+import { chegada } from "./cerimonia/chegada.js";
+import { desfile } from "./cerimonia/desfile.js";
+import { criarComentarios } from "./cerimonia/comentarios.js";
+import { fecharZoom } from "./votacao/zoom.js";
 
 const VISTA = "hv-abertura-vista";
 const VOTOS = "hv-votos-final";
+const RAPIDO = "hv-modo-rapido";
 
-// Amostra do ensaio: 1 a cada 5 candidatas + as extras.
-export const amostraEnsaio = () => oficiais(CANDIDATAS.filter((_, i) => i % 5 === 0).map((c) => c.id));
+// Amostra do ensaio: 15 candidatas (1 a cada 2) + as extras = 16, como na votação de verdade.
+export const amostraEnsaio = () => oficiais(CANDIDATAS.filter((_, i) => i % 2 === 0).map((c) => c.id));
 // No ensaio, toda categoria ganha opções meme de exemplo (pra ver o visual), sem mexer no MEMES de verdade.
 const EXEMPLOS_MEME = [
   { id: "meme-neco", nome: "A própria Neco (exemplo)" },
@@ -51,6 +63,8 @@ export function desmontar() {
   a.figurantes?.parar();
   a.overlay?.remove();
   a.painel?.fechar();
+  fecharZoom();
+  usarNeco(null);
   setModo("normal");
   pausar("jogo", false);
   pausar("envio", false);
@@ -96,7 +110,6 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
   atual = eu;
   const visual = await visualLigado();
   if (atual !== eu) return; // desmontado enquanto carregava
-  const servico = ensaio ? servicoEnsaio(ctx) : servicoReal(ctx);
   const opcoesDe = ensaio
     ? (cat) => [...indicadosDe(cat), ...EXEMPLOS_MEME.filter((x) => !indicadosDe(cat).some((m) => m.id === x.id))]
     : indicadosDe;
@@ -110,21 +123,50 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
   main.innerHTML = `
     <div class="jogo${visual ? " visual" : ""}">
       ${ensaio ? `<p class="faixa-ensaio">Ensaio · nada é enviado · <a href="#">sair do ensaio</a></p>` : ""}
+      <div class="palco-cer" hidden>
+        <button type="button" class="pc-neco" aria-label="A apresentadora, Neco-Arc de cartola"><div class="spr"></div></button>
+        <div class="balao pc-balao" aria-live="polite"></div>
+        <button type="button" class="pc-rapido" aria-pressed="false" title="Pula as animações da cerimônia">⏩ Modo rápido</button>
+      </div>
       <div class="jogo-cena"></div>
       <div class="mv-raiz" hidden></div>
     </div>`;
   document.body.classList.add("no-jogo");
   const cenaEl = main.querySelector(".jogo-cena");
   const mvRaiz = main.querySelector(".mv-raiz");
+  const palco = main.querySelector(".palco-cer");
+
+  // a apresentadora: a mesma class Neco, de cartola, no palco preso no topo
+  const neco = new Apresentadora(palco, palco.querySelector(".spr"), palco.querySelector(".pc-balao"), { escala: () => 2 });
+  palco.querySelector(".pc-neco").onclick = () => {
+    neco.tocar("hit");
+    neco.falarJa("Burakkyua! Sem encostar na apresentadora!", 2200);
+    som("clique");
+  };
+  usarNeco(neco);
+  const jctx = { ...ctx, neco };
+  const servico = ensaio ? servicoEnsaio(jctx) : servicoReal(jctx);
   main.querySelector(".faixa-ensaio a")?.addEventListener("click", (e) => {
     e.preventDefault();
     history.replaceState(null, "", location.pathname + location.search);
     ctx.recarregar();
   });
 
-  const j = { ctx, etapas, servico, visual, ensaio, revisando: false, cena: null, sair: null };
+  const j = {
+    ctx: jctx, etapas, servico, visual, ensaio, revisando: false, cena: null, sair: null,
+    coment: criarComentarios(neco),
+    get rapido() { return localStorage.getItem(RAPIDO) === "1"; },
+  };
+  const botaoRapido = palco.querySelector(".pc-rapido");
+  const mostrarRapido = () => botaoRapido.setAttribute("aria-pressed", j.rapido);
+  botaoRapido.onclick = () => {
+    if (j.rapido) localStorage.removeItem(RAPIDO); else localStorage.setItem(RAPIDO, "1");
+    mostrarRapido();
+    neco.falarJa(j.rapido ? "Modo rápido: sem firula, nya." : "Show completo! Assim que eu gosto.", 2500);
+  };
+  mostrarRapido();
   j.painel = criarMeusVotos(mvRaiz, etapas, {
-    neco: ctx.neco,
+    neco,
     aoIr: (i) => { etapas.i = i; j.sair?.("votacao"); },
   });
   j.aviso = (el) => {
@@ -139,6 +181,7 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
   const entrar = (nome, fn) => {
     j.cena = nome;
     mvRaiz.hidden = false;
+    palco.hidden = false;
     setModo(nome === "votacao" || nome === "revisao" ? "leve" : "normal");
     if (visual && !eu.figurantes) {
       eu.figurantes = ligarFigurantes({ modo: localStorage.getItem("hv-forcar-jogo") === "1" ? "intervalo" : "raf" });
@@ -159,6 +202,20 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
       await abertura(cenaEl, j, eu);
       if (!ensaio) localStorage.setItem(VISTA, "1");
       primeira = false;
+      return visual && !j.rapido ? "chegada" : etapas.retomar() ? "revisao" : "votacao";
+    },
+    // chegada e desfile: travessuras pausadas (nada cai em cima da apresentação)
+    chegada: async () => {
+      j.cena = "chegada";
+      pausar("jogo");
+      try { await chegada(cenaEl); } finally { pausar("jogo", false); }
+      return "desfile";
+    },
+    desfile: async () => {
+      j.cena = "desfile";
+      palco.hidden = false;
+      pausar("jogo");
+      try { await desfile(cenaEl, j); } finally { pausar("jogo", false); }
       return etapas.retomar() ? "revisao" : "votacao";
     },
     votacao: () => entrar("votacao", passo),

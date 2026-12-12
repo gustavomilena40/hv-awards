@@ -10,6 +10,7 @@ export function ligarBusca(input, cards, vazio, limpar) {
     for (const c of cards) {
       const ok = !q || normalizar(c.dataset.nome).includes(q);
       c.hidden = !ok;
+      if (c.parentElement?.classList.contains("cv-wrap")) c.parentElement.hidden = !ok;
       if (ok) achou++;
     }
     vazio.hidden = achou > 0;

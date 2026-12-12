@@ -21,6 +21,7 @@ export function aplicar(el, anim, esc, { vezes = "infinite", desde = 0, rapido =
   el.style.setProperty("--n", s.n);
   el.style.setProperty("--t", `${tempo}ms`);
   el.style.animationIterationCount = vezes;
+  el.dataset.anim = anim;
   el.style.animationDelay = `-${desde}ms`;
   el.style.animationName = "none";
   void el.offsetWidth; // reinicia a animação

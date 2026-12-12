@@ -8,6 +8,7 @@ import { celular } from "../../engine/palco.js";
 import { ACOES, comentarJa } from "../acoes.js";
 
 let n = null;
+let padrao = null;
 let calma = false;
 let rodando = false;
 let modo = "normal";
@@ -39,8 +40,11 @@ function proxima() {
   setTimeout(rodar, entre(a, b) * 1000);
 }
 
+// Troca a Neco que apronta (ex.: a apresentadora de cartola durante a votação final). null volta pra do header.
+export function usarNeco(outra) { n = outra ?? padrao; }
+
 export function iniciar(neco) {
-  n = neco;
+  n = padrao = neco;
   const botao = document.getElementById("acalma");
   botao.addEventListener("click", () => {
     calma = !calma;

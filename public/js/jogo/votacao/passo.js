@@ -1,5 +1,7 @@
-// Uma categoria por tela: título, progresso, busca, grade de cards e a barra Voltar · Pular · Confirmar.
-// Tocar no card seleciona (de novo desmarca); só "Confirmar" grava e avança (o Gustavo pediu assim).
+// Uma categoria por tela, como um bloco da cerimônia:
+//   anúncio (letreiro + fala da apresentadora) → indicados entram um a um → escolha (holofote) → momento do voto.
+// Tocar no card seleciona (de novo desmarca); só "Esse é meu voto!" grava e avança (o Gustavo pediu assim).
+// A animação de entrada nunca bloqueia: um toque na grade pula. Modo rápido / sem visual: sem animação.
 // Teclado: setas trocam de card, Enter confirma o card em foco, Esc limpa a busca.
 //
 // Devolve uma promessa com a próxima cena: "votacao" (outra categoria) ou "revisao".
@@ -8,81 +10,115 @@ import { esc } from "../../core/util.js";
 import { cardHtml } from "./card.js";
 import { ligarBusca } from "./busca.js";
 import { reagirAoVoto } from "./reacoes.js";
+import { abrirZoom } from "./zoom.js";
+import { momento } from "../cerimonia/momento.js";
 
 export function passo(el, j) {
-  const { etapas, ctx, painel } = j;
+  const { etapas, ctx, painel, coment } = j;
   const { i, cat, total } = etapas;
   const opcoes = etapas.opcoes(cat);
   let sel = etapas.escolha(cat) ?? null;
   const pct = Math.round((i / total) * 100);
+  const show = j.visual && !j.rapido;
+  const titulo = etapas.titulo(cat);
 
   el.innerHTML = `
-    <section class="passo" aria-labelledby="passo-tit">
+    <section class="passo${show ? " anuncia" : ""}" aria-labelledby="passo-tit">
       <div class="passo-topo">
         <div class="passo-linha">
-          <p class="passo-n"><b>${i + 1}</b> / ${total}${etapas.grupo(cat) ? ` · ${esc(etapas.grupo(cat))}` : ""}</p>
+          <p class="passo-n">Categoria <b>${i + 1}</b> / ${total}${etapas.grupo(cat) ? ` · ${esc(etapas.grupo(cat))}` : ""}</p>
           ${etapas.escolhas.size ? `<button type="button" class="link-rev">Revisão →</button>` : ""}
         </div>
         <div class="progresso" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${i}"><span style="--p:${pct}%"></span></div>
-        <h2 id="passo-tit" class="passo-tit" tabindex="-1">${esc(etapas.titulo(cat))}</h2>
+        <div class="marquise"><h2 id="passo-tit" class="passo-tit" tabindex="-1">${esc(titulo)}</h2></div>
       </div>
       <div class="busca">
         <input type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar pelo nome" aria-label="Buscar indicado pelo nome">
         <button type="button" class="busca-limpa" aria-label="Limpar busca" hidden>×</button>
       </div>
-      <div class="cv-grade" role="group" aria-label="Indicados de ${esc(etapas.titulo(cat))}">
+      <div class="cv-grade${sel ? " tem-sel" : ""}" role="group" aria-label="Indicados de ${esc(titulo)}">
         ${opcoes.map((m) => cardHtml(m, m.id === sel)).join("")}
       </div>
       <p class="vazio" hidden>Ninguém com esse nome, nya</p>
       <div class="barra barra-passo">
         <button type="button" class="secundario voltar" ${i === 0 ? "disabled" : ""}>Voltar</button>
         <button type="button" class="secundario pular">Pular</button>
-        <button type="button" class="principal confirmar" disabled>Confirmar</button>
+        <button type="button" class="principal confirmar" disabled>Esse é meu voto!</button>
       </div>
     </section>`;
 
   const $ = (s) => el.querySelector(s);
+  const grade = $(".cv-grade");
   const cards = [...el.querySelectorAll(".cv")];
   const confirmar = $(".confirmar");
+  [...grade.children].forEach((c, k) => c.style.setProperty("--i", k));
   ligarBusca($(".busca input"), cards, $(".vazio"), $(".busca-limpa"));
   j.aviso?.(el.querySelector(".passo"));
   painel.marcar(i);
 
   const restam = total - etapas.escolhas.size;
   ctx.neco.falar(restam <= 0 ? "Tudo votado! Revisa e manda, nya!" : restam === 1 ? "Falta 1, nya!" : `Faltam ${restam}, nya!`);
+  coment.anuncio(cat, titulo, i, total);
+  if (show) ctx.neco.tocar(i % 2 ? "cats" : "hit");
+  const gatilhos = coment.etapa();
+
+  // um toque (ou tecla) na grade durante a entrada mostra tudo de uma vez
+  const mostrarTudo = () => el.querySelector(".passo")?.classList.remove("anuncia");
+  if (show) setTimeout(mostrarTudo, 600 + 40 * grade.children.length + 500);
+  grade.addEventListener("pointerdown", mostrarTudo, { once: true });
 
   function marcar(ind) {
     sel = ind;
     for (const c of cards) c.setAttribute("aria-pressed", c.dataset.ind === sel);
+    grade.classList.toggle("tem-sel", !!sel);
     confirmar.disabled = !sel;
   }
   marcar(sel);
 
-  return new Promise((ir) => {
+  return new Promise((resolver) => {
+    const ir = (prox) => { gatilhos.parar(); resolver(prox); };
     j.sair = ir;
     const depois = () => (j.revisando || i + 1 >= total ? "revisao" : ((etapas.i = i + 1), "votacao"));
 
-    cards.forEach((c) => c.addEventListener("click", () => marcar(sel === c.dataset.ind ? null : c.dataset.ind)));
+    cards.forEach((c) => {
+      c.addEventListener("click", () => {
+        marcar(sel === c.dataset.ind ? null : c.dataset.ind);
+        if (sel) gatilhos.selecionou();
+      });
+      // toque duplo na foto do Pulchaverso: zoom (e o card fica selecionado)
+      const lupa = c.parentElement?.querySelector(".cv-lupa");
+      if (lupa) c.addEventListener("dblclick", () => { marcar(c.dataset.ind); abrirZoom(lupa.dataset.zoom, lupa.dataset.nome, lupa); });
+    });
+    grade.addEventListener("click", (e) => {
+      const lupa = e.target.closest(".cv-lupa");
+      if (lupa) abrirZoom(lupa.dataset.zoom, lupa.dataset.nome, lupa);
+    });
+    $(".busca input").addEventListener("input", () => gatilhos.buscou());
 
     confirmar.onclick = () => {
       if (!sel) return;
       const card = cards.find((c) => c.dataset.ind === sel);
       etapas.escolher(cat, sel);
+      if (j.visual) momento(card, { leve: j.rapido });
+      // a piada (mesmo indicado de novo) tem prioridade sobre o comentário e a reação
       const piada = painel.confirmou(cat, sel);
-      // a piada tem prioridade: com ela, a Neco não reage ao card
-      if (j.visual && !piada) reagirAoVoto(ctx.neco, card);
+      if (!piada) {
+        coment.voto(sel, etapas.indicado(cat, sel)?.nome ?? sel, titulo);
+        if (j.visual) reagirAoVoto(ctx.neco, card);
+      }
       ir(depois());
     };
     $(".pular").onclick = () => {
       etapas.escolher(cat, null);
       painel.confirmou(cat, null);
+      coment.pulou();
       ir(depois());
     };
     $(".voltar").onclick = () => { etapas.i = i - 1; ir("votacao"); };
     $(".link-rev")?.addEventListener("click", () => ir("revisao"));
 
     // teclado: setas entre os cards visíveis, Enter confirma o card em foco
-    $(".cv-grade").addEventListener("keydown", (e) => {
+    grade.addEventListener("keydown", (e) => {
       const visiveis = cards.filter((c) => !c.hidden);
       const k = visiveis.indexOf(document.activeElement);
       if (k < 0) return;
@@ -92,11 +128,12 @@ export function passo(el, j) {
         confirmar.click();
         return;
       }
-      const topo = visiveis[0].offsetTop;
-      const cols = Math.max(1, visiveis.filter((c) => c.offsetTop === topo).length);
+      const topo = Math.round(visiveis[0].getBoundingClientRect().top);
+      const cols = Math.max(1, visiveis.filter((c) => Math.round(c.getBoundingClientRect().top) === topo).length);
       const passoK = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
       if (!passoK) return;
       e.preventDefault();
+      mostrarTudo();
       visiveis[Math.max(0, Math.min(visiveis.length - 1, k + passoK))].focus();
     });
 

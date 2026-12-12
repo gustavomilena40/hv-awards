@@ -1,25 +1,18 @@
 // Travessuras da Neco: modo caos. Uma a cada 6–14 s, às vezes duas juntas.
 
 import { aplicar, duracao, escalaHero, som, setMudo, disparaFeixe } from "./neco.js";
+import { pausar, pausado } from "./core/pausa.js";
+import { espera, sorteio, entre } from "./engine/rng.js";
+import { celular, camada, naTela } from "./engine/palco.js";
+import { criar as mini } from "./engine/sprite.js";
 
-const pausas = new Set();
+export { pausar };
+
 let calma = false;
 let rodando = false;
 let ctx;
 
-const espera = (ms) => new Promise((r) => setTimeout(r, ms));
-const sorteio = (lista) => lista[Math.floor(Math.random() * lista.length)];
-const entre = (a, b) => a + Math.random() * (b - a);
-const celular = () => innerWidth < 700;
-const naTela = (sel) => [...document.querySelectorAll(sel)].filter((c) => {
-  const b = c.getBoundingClientRect();
-  return b.top < innerHeight - 70 && b.bottom > 0;
-});
-
-export function pausar(motivo, sim = true) {
-  if (sim) pausas.add(motivo); else pausas.delete(motivo);
-}
-const livre = () => !calma && pausas.size === 0 && !document.hidden;
+const livre = () => !pausado();
 
 const FALAS = [
   ["Hmm, inútil, inútil!", "inutil"],
@@ -44,18 +37,6 @@ const COMENTARIOS = [
   "Anotado no caderninho.", "Vou contar pro Holandês!", "Polêmico, nya…",
 ];
 
-// Camada fixa por cima de tudo, que nunca bloqueia clique.
-function camada() {
-  let c = document.querySelector(".camada");
-  if (!c) { c = document.createElement("div"); c.className = "camada"; document.body.append(c); }
-  return c;
-}
-function mini(anim, esc, opts) {
-  const s = document.createElement("div");
-  s.className = "spr";
-  aplicar(s, anim, esc, opts);
-  return s;
-}
 
 // ---------- travessuras ----------
 
@@ -313,6 +294,7 @@ export function iniciar(c) {
   const botao = document.getElementById("acalma");
   botao.addEventListener("click", () => {
     calma = !calma;
+    pausar("calma", calma);
     setMudo(calma);
     botao.textContent = calma ? "Solta a Neco" : "Acalma, Neco";
     botao.setAttribute("aria-pressed", calma);

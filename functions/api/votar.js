@@ -1,5 +1,5 @@
 import { ID, apagarEnvios, corpo, erro, json, lerEstado, listaEnvios } from "../../lib/servidor.js";
-import { indicadosDe, oficiais } from "../../public/js/config.js";
+import { indicadosDe, oficiais } from "../../public/js/core/config.js";
 
 export async function onRequestPost({ request, env }) {
   const b = await corpo(request);

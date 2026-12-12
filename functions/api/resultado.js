@@ -1,5 +1,5 @@
 import { erro, json, lerEstado, placarFinal, rankingPre, senhaOk } from "../../lib/servidor.js";
-import { oficiais } from "../../public/js/config.js";
+import { oficiais } from "../../public/js/core/config.js";
 
 // pre: só com senha (o ranking fica no admin). final: com fase "revelada" ou com senha.
 export async function onRequestGet({ request, env }) {

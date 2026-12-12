@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Teste da engine</title>
+<link rel="stylesheet" href="css/estilo.css">
+<style>
+  body { padding: 16px; }
+  #saida li.ok { color: #6c6; } #saida li.falha { color: #f66; }
+  iframe { width: 420px; height: 600px; border: 1px solid #555; }
+</style>
+</head>
+<body>
+<h1>Teste da engine (sem link no site)</h1>
+<p>Roda os módulos de <code>core/</code> e <code>engine/</code> e, com <code>#integra</code>, abre o site num iframe e dispara travessuras e a vingança.</p>
+<ul id="saida"></ul>
+<div id="spr-teste" class="spr"></div>
+<p id="balao-teste"></p>
+<div id="frames"></div>
+<script type="module">
+import { pausar, pausado, pausadoPor, aoMudar } from "./js/core/pausa.js";
+import { carregar, aplicar, duracao, criar, escala } from "./js/engine/sprite.js";
+import { feixe } from "./js/engine/fx.js";
+import { criarRng, sorteio, entre, chance, espera } from "./js/engine/rng.js";
+import { criarLoop } from "./js/engine/loop.js";
+import { rodarRoteiro } from "./js/engine/roteiro.js";
+import { falar } from "./js/engine/dialogo.js";
+import { celular, camada } from "./js/engine/palco.js";
+import { indicadosDe, MEMES, MEMBROS } from "./js/core/config.js";
+
+const saida = document.getElementById("saida");
+const resultados = [];
+async function teste(nome, fn) {
+  try { await fn(); resultados.push([nome, true]); saida.insertAdjacentHTML("beforeend", `<li class="ok" data-ok="1">OK ${nome}</li>`); }
+  catch (e) { resultados.push([nome, false, String(e)]); saida.insertAdjacentHTML("beforeend", `<li class="falha" data-ok="0">FALHA ${nome}: ${e}</li>`); }
+}
+const certo = (c, msg) => { if (!c) throw new Error(msg); };
+
+await teste("pausa", () => {
+  const mudou = [];
+  const desliga = aoMudar((v) => mudou.push(v));
+  pausar("x"); pausar("y"); certo(pausado() && pausadoPor("x"), "devia pausar");
+  pausar("x", false); certo(pausado(), "y ainda pausa");
+  pausar("y", false); certo(!pausadoPor("y"), "y saiu");
+  desliga();
+  certo(JSON.stringify(mudou) === "[true,false]", `aoMudar: ${mudou}`);
+});
+await teste("sprite", async () => {
+  await carregar();
+  const el = document.getElementById("spr-teste");
+  const t = aplicar(el, "idle", 2);
+  certo(t === duracao("idle") && el.style.backgroundImage.includes("idle.png"), "aplicar");
+  certo(criar("walk", 1).className === "spr", "criar");
+  certo([2, 3, 4].includes(escala()), "escala");
+});
+await teste("fx.feixe", () => {
+  const olho = feixe(document.getElementById("spr-teste"), 2);
+  certo(Number.isFinite(olho.x) && document.querySelector(".feixe"), "feixe no DOM");
+});
+await teste("rng", () => {
+  const a = criarRng(7), b = criarRng(7);
+  certo(a.aleatorio() === b.aleatorio(), "seed reproduz");
+  certo([1, 2].includes(sorteio([1, 2])) && entre(1, 2) >= 1 && typeof chance(0.5) === "boolean", "funções");
+});
+await teste("loop intervalo", async () => {
+  let n = 0;
+  const l = criarLoop((dt) => { n++; certo(dt <= 0.05, "dt"); if (n >= 5) return false; });
+  await espera(400);
+  certo(n === 5 && !l.vivo, `ticks ${n}`);
+});
+await teste("loop respeitaPausa", async () => {
+  let n = 0;
+  pausar("teste");
+  const l = criarLoop(() => { n++; }, { respeitaPausa: true });
+  await espera(150);
+  pausar("teste", false);
+  certo(n === 0, `rodou pausado ${n}`);
+  l.parar();
+});
+await teste("roteiro", async () => {
+  const visitadas = await rodarRoteiro({ a: async () => "b", b: async (c) => (c.x === 1 ? null : "a") }, "a", { x: 1 });
+  certo(visitadas.join() === "a,b", visitadas.join());
+});
+await teste("dialogo sem clique", async () => {
+  const el = document.getElementById("balao-teste");
+  const vistas = [];
+  await falar(el, ["Oi", { texto: "Nya", anim: "cats" }], { clicarPraAvancar: false, cps: 200, aoFalar: (f) => vistas.push(f.texto) });
+  certo(el.textContent === "Nya" && vistas.join() === "Oi,Nya", el.textContent);
+});
+await teste("palco + config", () => {
+  certo(typeof celular() === "boolean" && camada().className === "camada", "palco");
+  certo(typeof MEMES === "object" && indicadosDe("qualquer").length === MEMBROS.length, "indicadosDe");
+});
+
+// Integração: o site de verdade num iframe.
+async function abrir(hash) {
+  const f = document.createElement("iframe");
+  f.src = `./${hash}`;
+  document.getElementById("frames").append(f);
+  await new Promise((r) => f.addEventListener("load", r, { once: true }));
+  await espera(1500);
+  return f.contentWindow;
+}
+if (location.hash === "#integra") {
+  const erros = [];
+  await teste("site #travessuras", async () => {
+    const w = await abrir("#travessuras");
+    w.addEventListener("error", (e) => erros.push(e.message));
+    w.addEventListener("unhandledrejection", (e) => erros.push(String(e.reason)));
+    certo(w.travessuras, "window.travessuras");
+    certo(w.document.querySelectorAll(".card").length > 0, "cards da pré");
+    for (const nome of ["laser", "telefone", "fala", "pisca"]) await Promise.race([w.travessuras[nome](), espera(4000)]);
+    w.document.getElementById("acalma").click();
+    certo(w.document.body.classList.contains("calma"), "acalma");
+    w.document.getElementById("acalma").click();
+    certo(!erros.length, erros.join(" | "));
+  });
+  await teste("site #vinganca", async () => {
+    const w = await abrir("#vinganca");
+    w.addEventListener("error", (e) => erros.push(e.message));
+    certo(typeof w.vinganca === "function", "window.vinganca");
+    w.vinganca();
+    await espera(4500);
+    certo(w.document.querySelectorAll(".soldado").length > 0, "soldados");
+    w.localStorage.removeItem("hv-furia"); w.localStorage.removeItem("hv-furia-t");
+    certo(!erros.length, erros.join(" | "));
+  });
+}
+document.body.dataset.fim = resultados.every((r) => r[1]) ? "ok" : "falha";
+console.log("TESTE-ENGINE", JSON.stringify(resultados));
+</script>
+</body>
+</html>

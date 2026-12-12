@@ -2,10 +2,10 @@
 // Cada uma é async (n, alvo?) com n = a Neco do header. Sem alvo, usa um card na tela.
 // O efeito fica na camada fixa por cima (engine/palco), na posição do card, e nunca bloqueia clique.
 
-import { criar, duracao } from "../../engine/sprite.js";
-import { som } from "../../engine/som.js";
-import { espera, sorteio, entre } from "../../engine/rng.js";
-import { camada, naTela } from "../../engine/palco.js";
+import { criar, duracao } from "../../../engine/sprite.js";
+import { som } from "../../../engine/som.js";
+import { espera, sorteio, entre } from "../../../engine/rng.js";
+import { camada, naTela } from "../../../engine/palco.js";
 import { fala } from "./neco.js";
 
 const CARIMBOS = ["APROVADO, NYA", "HOMOLOGADO", "AUDITADO PELA NECO", "VOTO CERTIFICADO", "NYA DE QUALIDADE"];

@@ -4,7 +4,7 @@ import { CANDIDATAS, GRUPOS, MAX_PRE } from "../core/config.js";
 import { api } from "../core/api.js";
 import { som } from "../engine/som.js";
 import { pausar } from "../core/pausa.js";
-import { comentar } from "../neco/travessuras/catalogo.js";
+import { comentar } from "../neco/motor/index.js";
 import { esc, meusEnvios, guardarEnvios } from "../core/util.js";
 import { obrigado, avisoEnvioAnterior } from "./envios.js";
 

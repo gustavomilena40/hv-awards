@@ -3,16 +3,16 @@
 // alimentada (zerar a fome dando comida). Alimentada baixa a fúria; os outros sobem.
 //   extra = min(fúria+1, 4): a primeira vez já vem forte, com a chefe atirando o laser de verdade.
 
-import { pausar } from "../../core/pausa.js";
-import { aplicar } from "../../engine/sprite.js";
-import { som } from "../../engine/som.js";
-import { feixe } from "../../engine/fx.js";
-import { espera, entre, sorteio, chance } from "../../engine/rng.js";
-import { celular } from "../../engine/palco.js";
-import { criarLoop } from "../../engine/loop.js";
-import { criarCena } from "../../engine/cena.js";
-import { Entidade } from "../../engine/entidade.js";
-import { aoTocar, ponteiro } from "../../engine/entrada.js";
+import { pausar } from "../../../core/pausa.js";
+import { aplicar } from "../../../engine/sprite.js";
+import { som } from "../../../engine/som.js";
+import { feixe } from "../../../engine/fx.js";
+import { espera, entre, sorteio, chance } from "../../../engine/rng.js";
+import { celular } from "../../../engine/palco.js";
+import { criarLoop } from "../../../engine/loop.js";
+import { criarCena } from "../../../engine/cena.js";
+import { Entidade } from "../../../engine/entidade.js";
+import { aoTocar, ponteiro } from "../../../engine/entrada.js";
 import { furia, subirFuria, baixarFuria } from "./furia.js";
 import { item, nascer as nascerComida } from "./comida.js";
 

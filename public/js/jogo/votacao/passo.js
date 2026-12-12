@@ -9,7 +9,7 @@
 import { esc } from "../../core/util.js";
 import { cardHtml } from "./card.js";
 import { ligarBusca } from "./busca.js";
-import { reagirAoVoto } from "./reacoes.js";
+import { reagirAoVoto, reagirASelecao } from "./reacoes.js";
 import { abrirZoom } from "./zoom.js";
 import { momento } from "../cerimonia/momento.js";
 
@@ -89,7 +89,10 @@ export function passo(el, j) {
     cards.forEach((c) => {
       c.addEventListener("click", () => {
         marcar(sel === c.dataset.ind ? null : c.dataset.ind);
-        if (sel) gatilhos.selecionou();
+        if (sel) {
+          gatilhos.selecionou();
+          if (j.visual) reagirASelecao(c, { rapido: j.rapido });
+        }
       });
       // toque duplo na foto do Pulchaverso: zoom (e o card fica selecionado)
       const lupa = c.parentElement?.querySelector(".cv-lupa");
@@ -110,7 +113,7 @@ export function passo(el, j) {
       const piada = painel.confirmou(cat, sel);
       if (!piada) {
         coment.voto(sel, etapas.indicado(cat, sel)?.nome ?? sel, titulo);
-        if (j.visual) reagirAoVoto(ctx.neco, card);
+        if (j.visual) reagirAoVoto(ctx.neco, card, { rapido: j.rapido });
       }
       ir(depois());
     };

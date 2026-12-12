@@ -2,10 +2,10 @@
 //   fúria 0: 5 cliques · 1: 4 · 2+: 3. Os últimos cliques antes do limite trazem avisos.
 // Com fúria, de vez em quando um caranguejo cruza o tapete: dar pra ela baixa 1 nível.
 
-import { aplicar } from "../../engine/sprite.js";
-import { som } from "../../engine/som.js";
-import { entre, sorteio } from "../../engine/rng.js";
-import { celular } from "../../engine/palco.js";
+import { aplicar } from "../../../engine/sprite.js";
+import { som } from "../../../engine/som.js";
+import { entre, sorteio } from "../../../engine/rng.js";
+import { celular } from "../../../engine/palco.js";
 import { estado } from "./estado.js";
 import { furia, baixarFuria, mostrarFuria } from "./furia.js";
 import { apaziguar, apaziguando, pararApaziguar } from "./apaziguar.js";

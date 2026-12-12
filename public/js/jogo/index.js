@@ -11,17 +11,17 @@
 // pro resumo "Meus votos" depois de recarregar), hv-modo-rapido (pula desfile, anúncios e entradas).
 // No ensaio o rascunho fica no sessionStorage.
 //
-// Uma Neco só: durante o jogo a Neco do header some e a apresentadora de cartola (neco/apresentadora)
+// Uma Neco só: durante o jogo a Neco do header some e a apresentadora de cartola (neco/motor/apresentadora)
 // fica no palco preso no topo; ctx.neco, as travessuras e as reações passam a ser ela.
 
+import { pararReacoes } from "./votacao/reacoes.js";
 import { api } from "../core/api.js";
 import { CANDIDATAS, oficiais, indicadosDe } from "../core/config.js";
 import { esc, meusEnvios, guardarEnvios } from "../core/util.js";
 import { pausar } from "../core/pausa.js";
 import { espera } from "../engine/rng.js";
 import { rodarRoteiro } from "../engine/roteiro.js";
-import { setModo, usarNeco } from "../neco/travessuras/catalogo.js";
-import { Apresentadora } from "../neco/apresentadora.js";
+import { setModo, usarNeco, Apresentadora } from "../neco/motor/index.js";
 import { som } from "../engine/som.js";
 import { desfazer, avisoEnvioAnterior } from "../telas/envios.js";
 import { visualLigado } from "./modo.js";
@@ -60,6 +60,7 @@ export function desmontar() {
   a.controle?.cancelar();
   a.j.sair?.(null);
   a.figurantes?.parar();
+  pararReacoes();
   a.overlay?.remove();
   a.painel?.fechar();
   fecharZoom();

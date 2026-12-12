@@ -1,11 +1,11 @@
 // Comida da Neco (lata, caranguejo) e a Neco ladra que carrega um caranguejo.
 // Usado no cerco (coletar e dar) e no apaziguar depois dele (entregar direto).
 
-import { aplicar } from "../../engine/sprite.js";
-import { som } from "../../engine/som.js";
-import { entre, chance } from "../../engine/rng.js";
-import { celular } from "../../engine/palco.js";
-import { aoTocar } from "../../engine/entrada.js";
+import { aplicar } from "../../../engine/sprite.js";
+import { som } from "../../../engine/som.js";
+import { entre, chance } from "../../../engine/rng.js";
+import { celular } from "../../../engine/palco.js";
+import { aoTocar } from "../../../engine/entrada.js";
 
 export const escComida = () => (celular() ? 1.5 : 2);
 const escItem = (tipo) => (tipo === "lata" ? (celular() ? 3 : 4) : escComida() * 1.1);

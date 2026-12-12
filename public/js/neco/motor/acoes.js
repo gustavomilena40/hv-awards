@@ -3,11 +3,40 @@
 //   { id, rodar(neco, alvo?), peso, leve (pode rodar junto com outra), alvo (aceita um elemento alvo),
 //     voto (false: não serve de reação a um voto), travessura (false: fica fora do sorteio de 6–14 s) }
 
-import { pesado, sorteio, chance } from "../engine/rng.js";
+import { pesado, sorteio, chance } from "../../engine/rng.js";
+import { naTela } from "../../engine/palco.js";
+import { pausado } from "../../core/pausa.js";
+import { criarMotor } from "./motor.js";
 import { laser, teleporte, fala, gigante } from "./travessuras/neco.js";
 import { telefone, horda, chuva, persegue } from "./travessuras/invasao.js";
 import { roubaBotao, terremoto, embaralha, vira, renomeia, pisca } from "./travessuras/pagina.js";
 import { carimbo, mergulho, mordida, gatinhos, ligacao } from "./travessuras/card.js";
+
+// O motor da Neco do site (um só, criado na primeira vez). Respeita a pausa central.
+// Todas as ações abaixo também entram no registro dele (tag "acao"): motor.rodar("laser") funciona.
+let motor = null;
+let necoAtual = null;
+export const definirNeco = (n) => { necoAtual = n; };
+export const motorDoSite = () => (motor ??= criarMotor({ pausado, neco: () => necoAtual }).then((m) => {
+  ACOES.filter((a) => !a.id.startsWith("m-")).forEach((a) => m.registrar(cenaDeAcao(a)));
+  return m;
+}));
+
+// Uma ação (n, alvo?) como cena do motor: roda com a Neco principal; o alvo, se for um elemento.
+export const cenaDeAcao = (a) => ({
+  id: a.id,
+  tags: ["acao", ...(a.travessura !== false ? ["travessura"] : []), ...(a.alvo && a.voto !== false ? ["card"] : [])],
+  peso: a.peso,
+  ms: 12000,
+  acao: true,
+  rodar: (api) => api.neco && a.rodar(api.neco, api.alvo instanceof Element ? api.alvo : undefined),
+});
+
+// Uma cena do motor como travessura: acontece em algo visível da página (ou num lugar qualquer).
+const doMotor = (id) => async (n, alvo) => {
+  const m = await motorDoSite();
+  await m.rodar(id, alvo ?? sorteio(naTela(".opcao, .card, h2")) ?? null)?.fim;
+};
 
 export const ACOES = [
   { id: "roubaBotao", rodar: roubaBotao },
@@ -30,6 +59,11 @@ export const ACOES = [
   { id: "mordida", rodar: mordida, alvo: true, travessura: false },
   { id: "gatinhos", rodar: gatinhos, alvo: true, peso: 1.2, travessura: false },
   { id: "ligacao", rodar: ligacao, alvo: true, travessura: false },
+  // Necos do motor (portais, avião…) aparecendo pela página. A votação final usa o motor direto (reacoes.js).
+  { id: "m-fofoca", rodar: doMotor("fofoca"), leve: true, alvo: true, voto: false, peso: 0.7 },
+  { id: "m-aviao", rodar: doMotor("aviao"), leve: true, alvo: true, voto: false, peso: 0.7 },
+  { id: "m-danca", rodar: doMotor("danca"), leve: true, alvo: true, voto: false, peso: 0.6 },
+  { id: "m-arremessada", rodar: doMotor("arremessada"), leve: true, alvo: true, voto: false, peso: 0.5 },
 ];
 export const acao = (id) => ACOES.find((a) => a.id === id);
 

@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/engine/sprite.css">
 <link rel="stylesheet" href="css/neco/travessuras.css">
+<link rel="stylesheet" href="css/neco/motor.css">
 <link rel="stylesheet" href="css/telas/telas.css">
 <link rel="stylesheet" href="css/jogo/votacao.css">
 <style>
@@ -31,8 +32,10 @@ import { piadaPara } from "./js/jogo/votacao/piadas.js";
 import { normalizar } from "./js/jogo/votacao/busca.js";
 import { criarEtapas } from "./js/jogo/votacao/etapas.js";
 import { indicadosDe, fotoDe, FOTO_MEME } from "./js/core/config.js";
-import { ACOES, reacoesDeVoto } from "./js/neco/acoes.js";
+import { ACOES, reacoesDeVoto, motorDoSite } from "./js/neco/motor/index.js";
 import { DEMOROU } from "./js/jogo/cerimonia/falas.js";
+import { reagirAoVoto, reagirASelecao } from "./js/jogo/votacao/reacoes.js";
+import { pausado, pausadoPor } from "./js/core/pausa.js";
 
 const saida = document.getElementById("saida");
 const resultados = [];
@@ -98,6 +101,29 @@ await teste("ações novas da Neco num card", async () => {
   for (const id of novas) await Promise.race([ACOES.find((a) => a.id === id).rodar(n, card), espera(5000)]);
   await espera(600);
   certo(!document.querySelector(".sobre-card"), "efeitos removidos");
+  card.remove();
+});
+
+await teste("motor da Neco na votação: visita da apresentadora e espiar", async () => {
+  const m = await motorDoSite();
+  await espera(50);
+  const card = document.createElement("button");
+  card.className = "opcao cv";
+  card.dataset.nome = "Alan";
+  card.innerHTML = `<div class="cv-foto"></div><span class="tit">Alan</span>`;
+  card.style.cssText = "width:140px;height:160px;margin:40px";
+  document.getElementById("area").append(card);
+  const ap = { afundou: 0, voltou: 0, visivel: true, falarJa() {}, tocar() { return 100; },
+    async afundar() { this.afundou++; await espera(150); }, async voltar() { this.voltou++; await espera(150); }, pes: () => ({ x: 60, y: 60 }) };
+  const id = reagirAoVoto(ap, card, { cena: "visita" });
+  const sel = reagirASelecao(card, { sempre: true });
+  certo(id === "visita", `reação: ${id} (hidden=${document.hidden}, pausado=${pausado()}, calma=${pausadoPor("calma")})`);
+  certo(sel === "espiar", `seleção: ${sel}`);
+  certo(document.querySelector(".fantasma"), "cena numa cópia do card");
+  certo(reagirASelecao(card, { rapido: true }) === null, "sem espiar no modo rápido");
+  await espera(7500);
+  certo(ap.afundou === 1 && ap.voltou === 1, `apresentadora afundou ${ap.afundou}, voltou ${ap.voltou}`);
+  certo(!m.camada.querySelector(".motor-ator, .motor-portal") && !document.querySelector(".fantasma"), "limpou");
   card.remove();
 });
 

@@ -16,13 +16,23 @@ SAIDA = Path(__file__).resolve().parent.parent / "public" / "assets" / "neco"
 
 TIRAS = {"idle": 0, "walk": 10, "laser": 90, "phone": 410,
          "dive": 109, "hit": 23, "cats": 150, "entrance": 50,
-         "caranguejo": 725, "lata": 445, "comer": 712, "ladra": 420, "brava": 706}
+         "caranguejo": 725, "lata": 445, "comer": 712, "ladra": 420, "brava": 706,
+         # motor da Neco (cenas com portais)
+         "pulo": 36, "giro": 80, "aviao": 705, "arremessada": 421, "aponta": 786,
+         "danca": 419, "vitoria": 52, "surge": 122, "saltita": 390, "balanca": 707}
+# quadros que ficam parados tempo demais na sequência original (ms máximo por quadro)
+MAX_MS = {"aponta": 500, "vitoria": 300}
 
 SONS = {
     "entrada": "Neco_B0AA00", "clique": "Neco_B0AA02", "laser": "Neco_B0AA22",
     "teleporte": "neco40", "vencedor": "Neco_B0AA59",
     "inutil": "Neco_B0AA33", "jornal": "Neco_B0AA34",
     "orelhas": "Neco_B0AA66", "summer": "Neco_B0AA39",
+    # motor da Neco
+    "nya": "Neco_B0AA06", "nyanya": "Neco_B0AA19", "nyanyanya": "Neco_B0AA01",
+    "gope": "Neco_B0AA03", "hidebu": "Neco_B0AA04", "sim": "Neco_B0AA55",
+    "vendo": "neco52", "multiplica": "Neco_B0AA27", "nyuiin": "Neco_B0AA43",
+    "immelmann": "Neco_B2AA009", "love": "Neco_B0AA510", "toma": "Neco_B0AA62",
 }
 
 
@@ -62,6 +72,8 @@ def main():
                 if s in dados["atlas"] and s not in nomes and quadro(s).getbbox():
                     nomes.append(s)
                     ms.append(100)
+        if tira in MAX_MS:
+            ms = [min(m, MAX_MS[tira]) for m in ms]
         quadros = [quadro(n) for n in nomes]
         caixas = [q.getbbox() for q in quadros if q.getbbox()]
         x0 = min(c[0] for c in caixas); y0 = min(c[1] for c in caixas)

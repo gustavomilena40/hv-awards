@@ -1,11 +1,11 @@
 // Travessuras: modo caos. Uma ação a cada 6–14 s (8–16 no celular), às vezes uma leve junto.
 // Só roda com nada pausado (core/pausa). O botão "Acalma, Neco" pausa pelo motivo "calma" e muta.
 
-import { pausar, pausado } from "../../core/pausa.js";
-import { setMudo } from "../../engine/som.js";
-import { entre, pesado, chance } from "../../engine/rng.js";
-import { celular } from "../../engine/palco.js";
-import { ACOES, comentarJa } from "../acoes.js";
+import { pausar, pausado } from "../../../core/pausa.js";
+import { setMudo } from "../../../engine/som.js";
+import { entre, pesado, chance } from "../../../engine/rng.js";
+import { celular } from "../../../engine/palco.js";
+import { ACOES, comentarJa, definirNeco } from "../acoes.js";
 
 let n = null;
 let padrao = null;
@@ -41,10 +41,11 @@ function proxima() {
 }
 
 // Troca a Neco que apronta (ex.: a apresentadora de cartola durante a votação final). null volta pra do header.
-export function usarNeco(outra) { n = outra ?? padrao; }
+export function usarNeco(outra) { n = outra ?? padrao; definirNeco(n); }
 
 export function iniciar(neco) {
   n = padrao = neco;
+  definirNeco(n);
   const botao = document.getElementById("acalma");
   botao.addEventListener("click", () => {
     calma = !calma;

@@ -1,8 +1,8 @@
 // Travessuras que bagunçam a página: botão roubado, embaralhar, virar, pichar, terremoto, pisca.
 
-import { som } from "../../engine/som.js";
-import { espera, sorteio, entre, embaralhar } from "../../engine/rng.js";
-import { naTela } from "../../engine/palco.js";
+import { som } from "../../../engine/som.js";
+import { espera, sorteio, entre, embaralhar } from "../../../engine/rng.js";
+import { naTela } from "../../../engine/palco.js";
 import { fala } from "./neco.js";
 
 const NOMES_FALSOS = [

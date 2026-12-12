@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Teste do motor da Neco</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/engine/sprite.css">
+<link rel="stylesheet" href="css/neco/motor.css">
+<style>
+  body { padding: 16px; }
+  #saida li.ok { color: #6c6; } #saida li.falha { color: #f66; }
+  .alvo { width: 160px; height: 180px; margin: 120px auto 0; background: #2a1328; }
+</style>
+</head>
+<body>
+<h1>Teste do motor da Neco (sem link no site)</h1>
+<ul id="saida"></ul>
+<div class="alvo" data-nome="Alan"></div>
+<script type="module">
+import { criarMotor, retangulo, motorDoSite, Neco, Apresentadora, ACOES, iniciarTravessuras, cutucada } from "./js/neco/motor/index.js";
+import { espera } from "./js/engine/rng.js";
+
+const saida = document.getElementById("saida");
+let falhas = 0;
+const certo = (c, msg) => { if (!c) throw new Error(msg); };
+async function teste(nome, fn) {
+  const li = document.createElement("li");
+  try { await fn(); li.className = "ok"; li.textContent = `ok ${nome}`; }
+  catch (e) { falhas++; li.className = "falha"; li.textContent = `FALHA ${nome}: ${e.message}`; }
+  saida.append(li);
+}
+const limpo = (m) => !m.camada.querySelector(".motor-ator, .motor-portal, .motor-balao, .motor-carimbo");
+
+let pausa = false;
+const m = await criarMotor({ pausado: () => pausa });
+const el = document.querySelector(".alvo");
+
+await teste("alvo vira retângulo na tela", () => {
+  for (const a of [el, { x: 10, y: 20, w: 50, h: 60 }, "centro", null, { x: -500, y: 99999, w: 10, h: 10 }]) {
+    const r = retangulo(a);
+    certo(r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && r.width > 0, `fora da tela: ${JSON.stringify(r)}`);
+  }
+});
+
+await teste("todas as cenas rodam com 3 tipos de alvo e limpam a tela", async () => {
+  const ids = m.cenas();
+  certo(ids.length >= 10, `cenas: ${ids}`);
+  const apresentadora = { sumiu: 0, voltou: 0, async afundar() { this.sumiu++; await espera(200); }, async voltar() { this.voltou++; await espera(200); }, pes: () => ({ x: 50, y: 80 }) };
+  for (const id of ids) {
+    for (const alvo of [el, { x: 40, y: 200, w: 120, h: 140 }, null]) {
+      const t0 = performance.now();
+      const r = m.rodar(id, alvo, { apresentadora });
+      certo(r?.id === id, `${id} não começou`);
+      certo(m.camada.querySelector(`[data-cena="${id}"]`), `${id} sem palco`);
+      await r.fim;
+      const ms = performance.now() - t0;
+      certo(ms < 8000, `${id} demorou ${Math.round(ms)} ms`);
+      certo(limpo(m), `${id} deixou coisa na tela`);
+    }
+  }
+  certo(apresentadora.sumiu === 3 && apresentadora.voltou === 3, `apresentadora: afundou ${apresentadora.sumiu}, voltou ${apresentadora.voltou}`);
+});
+
+await teste("uma cena grande por vez, mini ao mesmo tempo, sem repetir no sorteio", async () => {
+  const a = m.rodar("fofoca", el);
+  certo(a && !m.rodar("danca", el), "2ª grande deveria esperar");
+  const b = m.rodar("espiar", el);
+  certo(b, "mini roda junto");
+  await Promise.all([a.fim, b.fim]);
+  const c = m.sortear(el, { tags: ["voto"], exceto: [] });
+  await c.fim;
+  for (let k = 0; k < 4; k++) {
+    const d = m.sortear(el, { tags: ["voto"] });
+    certo(d.id !== c.id || k > 0, "repetiu a última");
+    await d.fim;
+  }
+  certo(!m.sortear(el, { tags: ["voto"], maxMs: 100 }), "maxMs filtra");
+});
+
+await teste("parar() limpa na hora e pausado bloqueia", async () => {
+  const a = m.rodar("torcida", el);
+  await espera(400);
+  m.parar();
+  certo(limpo(m) && !m.ocupado(), "parar");
+  await a.fim;
+  pausa = true;
+  certo(!m.rodar("danca", el) && !m.sortear(el), "pausado");
+  pausa = false;
+});
+
+await teste("registrar uma cena nova", async () => {
+  m.registrar({ id: "oi", tags: ["teste"], ms: 500, async rodar(api) { const a = api.ator(); await a.surgir(api.r.cx, api.r.bottom); await a.falar(api.fala(["Oi, {nome}!"]), 200); await a.sumir(); } });
+  const r = m.sortear(el, { tags: ["teste"] });
+  certo(r?.id === "oi", "sorteou a nova");
+  await r.fim;
+  certo(limpo(m), "limpou");
+});
+
+await teste("porta única: personagens, ações, vingança e o motor do site com as ações registradas", async () => {
+  certo(Neco && Apresentadora && iniciarTravessuras && cutucada && ACOES.length >= 20, "exports");
+  const site = await motorDoSite();
+  const acoes = site.cenas({ tags: ["acao"] });
+  certo(acoes.includes("laser") && acoes.includes("carimbo") && !acoes.includes("m-fofoca"), `ações no motor: ${acoes}`);
+  certo(site.cenas({ tags: ["voto"] }).includes("visita"), "cenas novas também");
+  site.destruir();
+});
+
+document.body.dataset.fim = falhas ? "falha" : "ok";
+</script>
+</body>
+</html>

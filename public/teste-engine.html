@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/telas/admin.css">
 <link rel="stylesheet" href="css/neco/travessuras.css">
 <link rel="stylesheet" href="css/neco/vinganca.css">
+<link rel="stylesheet" href="css/neco/motor.css">
 <style>
   body { padding: 16px; }
   #saida li.ok { color: #6c6; } #saida li.falha { color: #f66; }
@@ -149,8 +150,8 @@ if (location.hash === "#integra" && ["localhost", "127.0.0.1"].includes(location
     certo(w.travessuras, "window.travessuras");
     certo(w.document.querySelectorAll(".card").length > 0, "cards da pré");
     const todas = Object.keys(w.travessuras);
-    // 14 travessuras + 5 reações a card da votação final (neco/travessuras/card.js)
-    certo(todas.length === 19, `19 ações: ${todas}`);
+    // 14 travessuras + 5 reações a card da votação final (neco/motor/travessuras/card.js) + 4 cenas do motor
+    certo(todas.length === 23, `23 ações: ${todas}`);
     for (const nome of todas) await Promise.race([w.travessuras[nome](), espera(nome === "teleporte" ? 9000 : 6000)]);
     await espera(1500);
     certo(!w.document.querySelector(".palco-neco.sumida"), "neco voltou do teleporte");

@@ -1,9 +1,9 @@
 // Travessuras de invasão: Necos e coisas entrando na página (horda, chuva, perseguidora, telefone).
 
-import { aplicar, criar } from "../../engine/sprite.js";
-import { som } from "../../engine/som.js";
-import { espera, sorteio, entre } from "../../engine/rng.js";
-import { celular, camada } from "../../engine/palco.js";
+import { aplicar, criar } from "../../../engine/sprite.js";
+import { som } from "../../../engine/som.js";
+import { espera, sorteio, entre } from "../../../engine/rng.js";
+import { celular, camada } from "../../../engine/palco.js";
 
 const LIGACOES = [
   "A Neco ligou pro Holandês. Ele não atendeu.",

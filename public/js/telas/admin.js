@@ -86,7 +86,7 @@ export function abrirAdmin(ctx) {
           </label></li>`).join("")}
       </ol>
       ${podeEscolher ? `<div class="acoes"><span class="marcadas"></span><button class="principal" data-finalistas>Confirmar finalistas</button></div>` : ""}
-      ${d.finalistas.length && !podeEscolher ? `<p class="dica">Finalistas: ${d.finalistas.length} categorias + "Melhor Pulcha gerado" (extra).</p>` : ""}
+      ${d.finalistas.length && !podeEscolher ? `<p class="dica">Finalistas: ${d.finalistas.length} categorias + "Membro mais forte do Pulchaverso" (extra).</p>` : ""}
       <details class="envios-box">
         <summary>Envios (cancelar lançamentos repetidos)</summary>
         <p><a class="secundario link-tabela" href="tabela.html" target="_blank">📋 Abrir a tabela completa de lançamentos</a></p>

@@ -85,7 +85,7 @@ export const INDICADOS_PROPRIOS = {
 
 // Categorias extras: fora da pré-votação, sempre entram na votação final (no fim).
 export const EXTRAS = [
-  { id: "melhor-pulcha", titulo: "Melhor Pulcha gerado", grupo: "Extra" },
+  { id: "melhor-pulcha", titulo: "Membro mais forte do Pulchaverso", grupo: "Extra" },
 ];
 
 // Categorias da votação final: as finalistas da pré + as extras.

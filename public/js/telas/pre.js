@@ -10,7 +10,7 @@ import { obrigado, avisoEnvioAnterior } from "./envios.js";
 
 export function montar(main, ctx) {
   ctx.header("Pré-votação das categorias",
-    `Marca até ${MAX_PRE} categorias que você quer ver na premiação. As ${MAX_PRE} mais votadas viram as oficiais. A extra “Melhor Pulcha gerado” já está garantida.`);
+    `Marca até ${MAX_PRE} categorias que você quer ver na premiação. As ${MAX_PRE} mais votadas viram as oficiais. A extra “Membro mais forte do Pulchaverso” já está garantida.`);
   const sel = new Set();
   let n = 0;
   main.innerHTML = GRUPOS.map((g) => `

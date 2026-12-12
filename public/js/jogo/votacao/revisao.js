@@ -7,6 +7,7 @@ import { esc } from "../../core/util.js";
 import { espera } from "../../engine/rng.js";
 import { som } from "../../engine/som.js";
 import { fotoHtml } from "./card.js";
+import { botaoLimpar } from "./meus-votos.js";
 import { LACRAR } from "../cerimonia/falas.js";
 
 // Carimbo por cima da lista e os envelopes subindo, um atrás do outro.
@@ -47,6 +48,7 @@ export function revisao(el, j) {
           </button></li>`;
         }).join("")}
       </ol>
+      <p class="rev-limpar"><button type="button" class="secundario limpar" ${n ? "" : "disabled"}>Limpar votos</button></p>
       ${j.ensaio ? `<p class="nota-ensaio">Ensaio: o envio é simulado, nada vai pro servidor.</p>` : ""}
       <div class="barra barra-passo">
         <button type="button" class="secundario voltar">Voltar</button>
@@ -68,6 +70,7 @@ export function revisao(el, j) {
       etapas.i = etapas.total - 1;
       ir("votacao");
     };
+    botaoLimpar(el.querySelector(".limpar"), () => j.limpar());
     const enviar = el.querySelector(".enviar");
     enviar.onclick = async () => {
       if (!etapas.escolhas.size) return;

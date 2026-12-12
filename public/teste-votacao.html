@@ -210,6 +210,15 @@ if (local && senha) {
       d.querySelector(".desfazer").click();
       await ate(() => d.querySelector(".passo"), 3000, "desfazer volta pra votação");
       certo(apiChamadas(w) === 0, `ensaio chamou a API ${apiChamadas(w)}x`);
+      // limpar votos: 1º toque arma, 2º limpa
+      const antes = d.querySelectorAll(".mv-linha:not(.vazia)").length;
+      certo(antes >= 1, "voltou com os votos no rascunho");
+      const limpar = d.querySelector(".mv-limpar");
+      limpar.click();
+      certo(d.querySelectorAll(".mv-linha:not(.vazia)").length === antes && limpar.classList.contains("armado"), "1º toque só arma");
+      limpar.click();
+      await ate(() => !d.querySelectorAll(".mv-linha:not(.vazia)").length && passoN(d) === 1, 3000, "limpou e voltou pra 1ª");
+      certo(!w.sessionStorage.getItem("hv-rascunho-ensaio"), "rascunho apagado");
     });
 
     await teste("ensaio sem animação: texto + Começar", async () => {

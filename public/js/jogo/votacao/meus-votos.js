@@ -1,12 +1,33 @@
 // Painel "Meus votos": só as escolhas da própria pessoa (nunca placar).
 // Desktop (≥ 900 px): coluna lateral fixa. Celular: aba "Meus votos (N)" presa embaixo que abre uma gaveta.
 // Tocar numa linha volta pra aquela categoria (menos depois do envio, quando o painel fica travado).
+// "Limpar votos": apaga todas as escolhas (pede um 2º toque pra confirmar).
 
 import { esc } from "../../core/util.js";
 import { fotoHtml } from "./card.js";
 import { piadaPara } from "./piadas.js";
 
-export function criarMeusVotos(raiz, etapas, { neco, aoIr }) {
+// Botão de limpar com confirmação no 2º toque (sem janela do navegador). Devolve o botão.
+export function botaoLimpar(botao, aoLimpar) {
+  const texto = botao.textContent;
+  let armado = null;
+  botao.addEventListener("click", () => {
+    if (!armado) {
+      botao.textContent = "Toque de novo pra limpar";
+      botao.classList.add("armado");
+      armado = setTimeout(() => { armado = null; botao.textContent = texto; botao.classList.remove("armado"); }, 3000);
+      return;
+    }
+    clearTimeout(armado);
+    armado = null;
+    botao.textContent = texto;
+    botao.classList.remove("armado");
+    aoLimpar();
+  });
+  return botao;
+}
+
+export function criarMeusVotos(raiz, etapas, { neco, aoIr, aoLimpar }) {
   raiz.innerHTML = `
     <button type="button" class="mv-aba" aria-expanded="false" aria-controls="mv-gaveta"></button>
     <div class="mv-fundo" hidden></div>
@@ -17,11 +38,14 @@ export function criarMeusVotos(raiz, etapas, { neco, aoIr }) {
       </div>
       <p class="mv-nota">Só você vê isso. Placar, só na cerimônia.</p>
       <ol class="mv-lista"></ol>
+      <button type="button" class="secundario mv-limpar">Limpar votos</button>
     </aside>`;
   const aba = raiz.querySelector(".mv-aba");
   const fundo = raiz.querySelector(".mv-fundo");
   const lista = raiz.querySelector(".mv-lista");
   const ditas = new Set();
+  const limpar = raiz.querySelector(".mv-limpar");
+  botaoLimpar(limpar, () => { ditas.clear(); abrir(false); aoLimpar(); });
   let travado = false;
   let atual = -1;
 
@@ -46,6 +70,8 @@ export function criarMeusVotos(raiz, etapas, { neco, aoIr }) {
   function desenhar() {
     const n = etapas.escolhas.size;
     aba.innerHTML = `Meus votos <b>(${n})</b>`;
+    limpar.hidden = travado;
+    limpar.disabled = n === 0;
     lista.innerHTML = etapas.cats.map((cat, i) => {
       const ind = etapas.escolha(cat);
       const m = ind && etapas.indicado(cat, ind);

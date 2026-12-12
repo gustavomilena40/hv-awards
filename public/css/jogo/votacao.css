@@ -181,3 +181,8 @@ body.calma .figurantes { display: none; }
   .opcao.cv[aria-pressed="true"] { transform: none; }
   .pisca-linha { animation: none; }
 }
+
+/* limpar votos (painel e revisão) */
+.mv-limpar { width: 100%; margin-top: 10px; font-size: 14px; }
+.rev-limpar { margin: 14px 0 0; text-align: center; }
+.mv-limpar.armado, .limpar.armado { border-color: var(--laser); color: var(--laser); }

@@ -41,6 +41,8 @@ export function criarEtapas(cats, { opcoesDe, armazem = localStorage, chave = "h
       gravar();
     },
     preencher(obj) { preencher(obj); gravar(); },
+    // Limpa todas as escolhas (e o rascunho) e volta pra 1ª categoria.
+    limpar() { escolhas.clear(); this.i = 0; gravar(); },
     // Onde continuar depois de recarregar: logo depois da última categoria escolhida.
     retomar() {
       const ultima = Math.max(-1, ...cats.map((c, i) => (escolhas.has(c) ? i : -1)));

@@ -167,7 +167,15 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
   j.painel = criarMeusVotos(mvRaiz, etapas, {
     neco,
     aoIr: (i) => { etapas.i = i; j.sair?.("votacao"); },
+    aoLimpar: () => j.limpar(),
   });
+  j.limpar = () => {
+    etapas.limpar();
+    j.painel.desenhar();
+    neco.tocar("hit");
+    neco.falarJa("Borracha! Tudo limpo, nya. Do começo!", 3000);
+    j.sair?.("votacao");
+  };
   j.aviso = (el) => {
     if (!servico.aviso || !servico.jaEnviou()) return;
     servico.aviso(el, () => j.sair?.(j.cena));

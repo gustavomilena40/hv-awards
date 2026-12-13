@@ -11,7 +11,7 @@ export const espiar = {
     const { r } = m;
     const a = m.ator({ escala: m.esc * 0.75, lado: -1 });
     await a.surgir(r.right - 14 * m.esc, r.bottom - 4, { som: null });
-    m.som("nya", 0.25);
+    m.som("nya", 0.12);
     await a.falar(m.fala(this.falas), 900);
     await a.sumir();
   },

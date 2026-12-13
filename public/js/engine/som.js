@@ -10,17 +10,25 @@ export const liberarSom = liberar;
 
 export const setMudo = (v) => { mudo = v; };
 export const estaMudo = () => mudo;
-export function som(nome, volume = 0.35) {
+// Volume baixo de propósito (as vozes do jogo vêm muito altas) e no máximo SIMULTANEOS sons de uma vez:
+// o mais antigo para quando chega outro (vários tiros seguidos na galeria não estouram a caixa de som).
+export const VOLUME = 0.16;
+const SIMULTANEOS = 2;
+const tocando = [];
+export function som(nome, volume = VOLUME) {
   if (!liberado || mudo) return;
   const a = new Audio(`assets/neco/sons/${nome}.mp3`);
-  a.volume = volume;
+  a.volume = Math.min(volume, VOLUME * 1.5);
+  while (tocando.length >= SIMULTANEOS) tocando.shift().pause();
+  tocando.push(a);
+  a.addEventListener("ended", () => { const i = tocando.indexOf(a); if (i >= 0) tocando.splice(i, 1); }, { once: true });
   a.play().catch(() => {});
 }
 
 // Rufar de tambor sintetizado (WebAudio, sem arquivo): batidas de ruído cada vez mais rápidas e um prato no fim.
 // Mesmas regras: só depois do 1º toque e sem mudo. Devolve a duração (ms).
 let audio = null;
-export function rufar(ms = 1600, volume = 0.3) {
+export function rufar(ms = 1600, volume = 0.18) {
   if (!liberado || mudo) return ms;
   try {
     audio ??= new (window.AudioContext || window.webkitAudioContext)();

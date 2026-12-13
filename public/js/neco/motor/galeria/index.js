@@ -99,7 +99,7 @@ export function criarGaleria({
     const id = sorteio(listarGolpes(["dano"]));
     const g = id && GOLPES[id];
     const t = g ? ator.tocar(g.anim, { vezes: 1 }) : 0;
-    som(g?.som ?? "hidebu");
+    som(g?.som ?? "hidebu", 0.1); // tiro ao alvo: mais baixo, os acertos vêm em sequência
     soltarEfeito(ator.corpo, "boom", ator.esc * 0.35, { em: [0, -10] });
     const { x, y } = ator;
     setTimeout(() => {

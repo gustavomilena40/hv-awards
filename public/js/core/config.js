@@ -82,7 +82,12 @@ export const CANDIDATAS = [
 // Indicados próprios de uma categoria (texto livre). Sem entrada aqui, vale MEMBROS.
 // Ex.: "briga-do-ano": [{ id: "briga-do-churrasco", nome: "A briga do churrasco" }],
 export const INDICADOS_PROPRIOS = {
-  // "briga-do-ano": [],
+  // as 3 brigas que o grupo escolheu (fotos: public/assets/brigas, as duas pessoas lado a lado)
+  "briga-do-ano": [
+    { id: "jv-x-chagas", nome: "JV x Chagas", foto: "assets/brigas/jv-x-chagas.jpg" },
+    { id: "nic-x-esu", nome: "Nic x Esu", foto: "assets/brigas/nic-x-esu.jpg" },
+    { id: "hv-x-isaac", nome: "HV x Isaac", foto: "assets/brigas/hv-x-isaac.jpg" },
+  ],
   // "drama-de-relacionamento": [],
   // Gerado por: python tools/build_fotos.py ../Pulchaverso pulchaverso --grande 900 (zoom = foto grande, só no zoom)
   "melhor-pulcha": [
@@ -120,12 +125,16 @@ export const INDICADOS_PROPRIOS = {
 // Categorias extras: fora da pré-votação, sempre entram na votação final (no fim).
 export const EXTRAS = [
   // multipla: vota em quantos quiser (cada um vira uma linha do envio; o placar vira o ranking)
+  { id: "melhor-ragebaiter", titulo: "Melhor ragebaiter", grupo: "Extra" },
   { id: "melhor-pulcha", titulo: "Membro mais forte do Pulchaverso", grupo: "Extra", multipla: true },
 ];
 
 // Categorias da votação final: as finalistas da pré + as extras.
 export const oficiais = (finalistas) => [...finalistas, ...EXTRAS.map((c) => c.id)];
 
+// Categorias que mudaram depois que a votação final abriu (opções novas ou categoria nova): quem já enviou
+// volta direto nelas, com os outros votos preenchidos, e reenvia (substitui o envio antigo).
+export const REVOTAR = ["briga-do-ano", "melhor-ragebaiter"];
 export const categoria = (id) => CANDIDATAS.find((c) => c.id === id) ?? EXTRAS.find((c) => c.id === id);
 export const ehMultipla = (id) => !!categoria(id)?.multipla;
 // Opções meme por categoria (somadas aos indicados). ids com prefixo "meme-", que caibam em /^[a-z0-9-]{1,40}$/.

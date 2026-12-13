@@ -17,7 +17,7 @@
 
 import { pararReacoes } from "./votacao/reacoes.js";
 import { api } from "../core/api.js";
-import { CANDIDATAS, MEMBROS, oficiais, indicadosDe } from "../core/config.js";
+import { CANDIDATAS, MEMBROS, REVOTAR, oficiais, indicadosDe } from "../core/config.js";
 import { esc, meusEnvios, guardarEnvios } from "../core/util.js";
 import { pausar } from "../core/pausa.js";
 import { espera } from "../engine/rng.js";
@@ -44,8 +44,10 @@ import { guardaEleitor, escolherEleitor } from "./votacao/eleitor.js";
 const VISTA = "hv-abertura-vista";
 const VOTOS = "hv-votos-final";
 const RAPIDO = "hv-modo-rapido";
+// já viu as categorias de REVOTAR (enviou depois da mudança ou já foi levado a revotar): não força de novo
+const REVOTO = "hv-revoto-1";
 
-// Amostra do ensaio: 15 candidatas (1 a cada 2) + as extras = 16, como na votação de verdade.
+// Amostra do ensaio: 15 candidatas (1 a cada 2) + as 2 extras = 17, como na votação de verdade.
 export const amostraEnsaio = () => oficiais(CANDIDATAS.filter((_, i) => i % 2 === 0).map((c) => c.id));
 // No ensaio, toda categoria ganha opções meme de exemplo (pra ver o visual), sem mexer no MEMES de verdade.
 const EXEMPLOS_MEME = [
@@ -80,6 +82,7 @@ function servicoReal(ctx, quem) {
     async votar(votos, obj) {
       const r = await api.votar(votos, meusEnvios("final"), quem.ler());
       guardarEnvios("final", [r.envio]);
+      localStorage.setItem(REVOTO, "1");
       localStorage.setItem(VOTOS, JSON.stringify(obj));
     },
     jaEnviou: () => meusEnvios("final").length > 0,
@@ -231,6 +234,7 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
     // "Quem é você?" fora da abertura (pulou, voltou depois ou "trocar" na revisão)
     quem: () => entrar("quem", async (el) => {
       quem.gravar(await escolherEleitor(el, { membros: MEMBROS, atual: quem.ler() }));
+      if (revoto >= 0) { etapas.i = revoto; revoto = -1; return "votacao"; }
       return etapas.retomar() ? "revisao" : "votacao";
     }),
     votacao: () => entrar("votacao", passo),
@@ -239,8 +243,21 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
     final: () => entrar("final", final),
   };
 
+  // Já enviou, mas uma categoria mudou depois (REVOTAR) e o voto dela não vale/não existe: volta direto nela,
+  // com os outros votos preenchidos; o novo envio substitui o antigo.
+  const enviados = !ensaio && servico.jaEnviou() && !localStorage.getItem(REVOTO) ? servico.votosEnviados?.() : null;
+  let revoto = enviados
+    ? etapas.cats.findIndex((c) => REVOTAR.includes(c) && !(enviados[c] && etapas.indicado(c, enviados[c])))
+    : -1;
   let inicio;
-  if (servico.jaEnviou()) inicio = "enviado";
+  if (revoto >= 0) {
+    localStorage.setItem(REVOTO, "1");
+    etapas.preencher(enviados);
+    etapas.i = revoto;
+    neco.falarJa("Mudou categoria depois que você votou! Vota nela e manda de novo, nya.", 5000);
+    inicio = quem.ler() ? "votacao" : "quem";
+    if (inicio === "votacao") revoto = -1;
+  } else if (servico.jaEnviou()) inicio = "enviado";
   // #abertura na URL: mostra a abertura de novo (pra rever a cerimônia)
   else if (ensaio || tokens().has("abertura") || !localStorage.getItem(VISTA)) inicio = "abertura";
   else if (!quem.ler()) inicio = "quem";

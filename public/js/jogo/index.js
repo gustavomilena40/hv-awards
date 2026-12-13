@@ -32,7 +32,6 @@ import { revisao } from "./votacao/revisao.js";
 import { enviado, final } from "./enviado.js";
 import { ligarFigurantes } from "./figurantes.js";
 import { cortina } from "./abertura/cortina.js";
-import { homenagem, temFoto, homenagemHtml } from "./abertura/homenagem.js";
 import { TITULO, INTRO, COMECAR } from "./abertura/falas.js";
 import { chegada } from "./cerimonia/chegada.js";
 import { desfile } from "./cerimonia/desfile.js";
@@ -239,7 +238,8 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
 }
 
 // Abertura (uma vez só): cortina fechada com "Entrar" → rufar de tambores → cortinas abrem → a Neco de cartola
-// chega → homenagem (se houver foto) → as categorias correndo → direto na 1ª categoria.
+// chega → as categorias correndo → direto na 1ª categoria.
+// (A homenagem, jogo/abertura/homenagem.js, ficou pra cerimônia de premiação; o Gustavo pediu.)
 // "Pular" sempre visível. Travessuras pausadas. Sem o visual, só o texto + "Começar".
 async function abertura(cenaEl, j, eu) {
   pausar("jogo");
@@ -266,7 +266,6 @@ async function abertura(cenaEl, j, eu) {
       show.className = "ab-show";
       raiz.append(show);
       await chegada(show);
-      await homenagem(raiz);
       await desfile(show, j);
     })();
     await Promise.race([seq, pulou]);
@@ -281,13 +280,11 @@ async function abertura(cenaEl, j, eu) {
 }
 
 async function aberturaSimples(cenaEl) {
-  const foto = await temFoto();
   cenaEl.innerHTML = `
     <section class="ab-simples" aria-labelledby="ab-tit">
       <p class="ab-antes">${esc(TITULO.antes)}</p>
       <h2 id="ab-tit" tabindex="-1">${esc(TITULO.nome)}</h2>
       ${INTRO.map((f) => `<p>${esc(typeof f === "string" ? f : f.texto)}</p>`).join("")}
-      ${foto ? homenagemHtml() : ""}
       <button type="button" class="principal comecar">${esc(COMECAR)}</button>
     </section>`;
   await new Promise((r) => { cenaEl.querySelector(".comecar").onclick = r; });

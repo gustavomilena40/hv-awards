@@ -27,7 +27,11 @@ SAIDA = RAIZ / "public" / "assets" / SUB
 LADO = 256
 
 # nome do arquivo -> nome exibido, quando o arquivo tem erro de digitação
-NOMES = {"gus necoa rc": "Gus Neco-Arc"}
+NOMES = {
+    "gus necoa rc": "Gus Neco-Arc", "nic tchola": "Nic", "paukla": "Paula",
+    "pulcha eelfantão comendo um patrão": "Pulcha elefantão comendo um patrão",
+    "encontro multivesão pulchaverso": "Encontro multiversão Pulchaverso",
+}
 
 
 def slug(texto):

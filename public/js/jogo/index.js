@@ -24,7 +24,7 @@ import { rodarRoteiro } from "../engine/roteiro.js";
 import { setModo, usarNeco, Apresentadora, plugarVinganca } from "../neco/motor/index.js";
 import { som } from "../engine/som.js";
 import { desfazer, avisoEnvioAnterior } from "../telas/envios.js";
-import { visualLigado } from "./modo.js";
+import { visualLigado, tokens } from "./modo.js";
 import { criarEtapas } from "./votacao/etapas.js";
 import { criarMeusVotos } from "./votacao/meus-votos.js";
 import { passo } from "./votacao/passo.js";
@@ -227,7 +227,8 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
 
   let inicio;
   if (servico.jaEnviou()) inicio = "enviado";
-  else if (ensaio || !localStorage.getItem(VISTA)) inicio = "abertura";
+  // #abertura na URL: mostra a abertura de novo (pra rever a cerimônia)
+  else if (ensaio || tokens().has("abertura") || !localStorage.getItem(VISTA)) inicio = "abertura";
   else inicio = etapas.retomar() ? "revisao" : "votacao";
 
   try {

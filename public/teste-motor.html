@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/engine/sprite.css">
 <link rel="stylesheet" href="css/neco/motor.css">
+<link rel="stylesheet" href="css/neco/galeria.css">
 <style>
   body { padding: 16px; }
   #saida li.ok { color: #6c6; } #saida li.falha { color: #f66; }
@@ -158,6 +159,30 @@ await teste("vingança plugável em qualquer Neco e desligável", async () => {
   header.caixa.remove(); ap.caixa.remove();
   if (antes[0] === null) localStorage.removeItem("hv-furia"); else localStorage.setItem("hv-furia", antes[0]);
   if (antes[1] === null) localStorage.removeItem("hv-furia-t"); else localStorage.setItem("hv-furia-t", antes[1]);
+});
+
+await teste("índice de golpes: todo golpe roda num ator, solta o efeito e limpa", async () => {
+  const { GOLPES, golpe, listarGolpes, ligarGolpe, duracaoGolpe, Ator: A } = await import("./js/neco/motor/index.js");
+  const ids = Object.keys(GOLPES);
+  certo(ids.length >= 15 && listarGolpes(["clique"]).length >= 8 && listarGolpes(["dano"]).length >= 5, `golpes: ${ids}`);
+  const palco = document.createElement("div");
+  palco.className = "motor";
+  document.body.append(palco);
+  for (const id of ids) {
+    const a = new A(palco, { x: 200, y: 300, som: () => {} });
+    const t0 = performance.now();
+    const ms = await golpe(a, id, { falar: false });
+    certo(ms > 0 && ms === duracaoGolpe(id), `${id}: duração ${ms}`);
+    certo(performance.now() - t0 < 5000, `${id} demorou`);
+    if (GOLPES[id].fx) { await espera(60); certo(!a.corpo.querySelector(".motor-fx"), `${id}: efeito ficou na tela`); }
+    a.remover();
+  }
+  ligarGolpe("gigante", false);
+  certo(!listarGolpes(["clique"]).includes("gigante"), "desligado sai da lista");
+  const a = new A(palco, { som: () => {} });
+  certo(await golpe(a, "gigante") === 0, "desligado não roda");
+  ligarGolpe("gigante", true);
+  palco.remove();
 });
 
 document.body.dataset.fim = falhas ? "falha" : "ok";

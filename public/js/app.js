@@ -1,12 +1,13 @@
 // Boot: carrega os sprites, cria a Neco do header, liga travessuras/fúria/admin e monta a tela da fase.
 
+import { tapeteVivo } from "./neco/motor/galeria/index.js";
 import { api } from "./core/api.js";
 import { oficiais } from "./core/config.js";
 import { esc } from "./core/util.js";
 import { pausar } from "./core/pausa.js";
 import { carregar, aplicar } from "./engine/sprite.js";
 import { som } from "./engine/som.js";
-import { Neco, iniciarTravessuras, plugarVinganca } from "./neco/motor/index.js";
+import { Neco, iniciarTravessuras, plugarVinganca, reagirAoClique } from "./neco/motor/index.js";
 import { abrirAdmin } from "./telas/admin.js";
 import * as pre from "./telas/pre.js";
 import * as voto from "./telas/voto.js";
@@ -34,12 +35,15 @@ await carregar();
 
 const neco = new Neco($(".palco-neco"), $("#neco"), $("#balao"));
 aplicar($("#neco-tapete"), "walk", 2);
+// Necos clicáveis no tapete do header (tiro ao alvo, motor/galeria)
+tapeteVivo($(".tapete"));
 aplicar($(".estatueta .spr"), "idle", 2);
 
 // A vingança plugada na Neco do header (cutucar demais → cerco).
 plugarVinganca(neco, {
   gatilho: $(".neco-btn"),
   aoCutucar: () => {
+    if (reagirAoClique(neco)) return; // ~70%: um golpe nela mesma (motor/acoes.js CLIQUE)
     neco.tocar("hit");
     if (!neco.timerFala) neco.falarJa("Burakkyua!");
     som("clique");

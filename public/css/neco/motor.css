@@ -4,6 +4,9 @@
 
 /* ator: posicionado pelos pés (translate), o corpo vira, o balão não */
 .motor-ator { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+/* efeito de golpe (motor/golpes.js): dentro do corpo, origem nos pés; "mistura" = brilho aditivo do original */
+.motor-fx { position: absolute; pointer-events: none; }
+.motor-fx.mistura { mix-blend-mode: screen; }
 .motor-corpo { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .motor-corpo > .spr { position: absolute; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }
 .motor-balao {
@@ -42,3 +45,14 @@
 /* o alvo treme quando leva uma Neco */
 .motor-treme { animation: motor-treme .45s; }
 @keyframes motor-treme { 20% { translate: -5px 2px; } 40% { translate: 5px -2px; } 60% { translate: -3px 1px; } 80% { translate: 3px 0; } }
+
+/* o alvo chamuscado pelo fogaréu (cenas/golpes.js): escurece, avermelha e solta fumaça por 2 s */
+.motor-chamuscado { animation: motor-chamusca 2s ease-out; }
+@keyframes motor-chamusca {
+  0% { filter: sepia(1) saturate(4) hue-rotate(-25deg) brightness(1.4); box-shadow: 0 0 24px 8px rgba(255, 110, 30, .85); }
+  35% { filter: sepia(.8) saturate(2) brightness(.55) contrast(1.3); box-shadow: 0 -10px 22px 4px rgba(60, 50, 50, .7); }
+  100% { filter: none; box-shadow: none; }
+}
+
+/* golpe na Neco do header/apresentadora (personagem.js golpe()): âncora fixa nos pés dela pro efeito */
+.motor-golpe-pes { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 33; pointer-events: none; }

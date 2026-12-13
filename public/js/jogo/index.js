@@ -21,7 +21,7 @@ import { esc, meusEnvios, guardarEnvios } from "../core/util.js";
 import { pausar } from "../core/pausa.js";
 import { espera } from "../engine/rng.js";
 import { rodarRoteiro } from "../engine/roteiro.js";
-import { setModo, usarNeco, Apresentadora, plugarVinganca } from "../neco/motor/index.js";
+import { setModo, usarNeco, Apresentadora, plugarVinganca, reagirAoClique } from "../neco/motor/index.js";
 import { som } from "../engine/som.js";
 import { desfazer, avisoEnvioAnterior } from "../telas/envios.js";
 import { visualLigado, tokens } from "./modo.js";
@@ -31,6 +31,7 @@ import { passo } from "./votacao/passo.js";
 import { revisao } from "./votacao/revisao.js";
 import { enviado, final } from "./enviado.js";
 import { ligarFigurantes } from "./figurantes.js";
+import { galeriaPadrao } from "../neco/motor/galeria/index.js";
 import { cortina } from "./abertura/cortina.js";
 import { TITULO, INTRO, COMECAR } from "./abertura/falas.js";
 import { chegada } from "./cerimonia/chegada.js";
@@ -65,7 +66,7 @@ export function desmontar() {
   a.painel?.fechar();
   fecharZoom();
   usarNeco(null);
-  setModo("normal");
+  setModo("caos");
   pausar("jogo", false);
   pausar("envio", false);
   document.body.classList.remove("no-jogo", "abrindo");
@@ -142,6 +143,7 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
   eu.vinganca = plugarVinganca(neco, {
     gatilho: palco.querySelector(".pc-neco"),
     aoCutucar: () => {
+      if (reagirAoClique(neco)) return; // ~70%: um golpe nela mesma
       neco.tocar("hit");
       if (!neco.timerFala) neco.falarJa("Burakkyua! Sem encostar na apresentadora!", 2200);
       som("clique");
@@ -166,6 +168,7 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
   botaoRapido.onclick = () => {
     if (j.rapido) localStorage.removeItem(RAPIDO); else localStorage.setItem(RAPIDO, "1");
     mostrarRapido();
+    if (eu.figurantes) galeriaPadrao().ligar(!j.rapido);
     neco.falarJa(j.rapido ? "Modo rápido: sem firula, nya." : "Show completo! Assim que eu gosto.", 2500);
   };
   mostrarRapido();
@@ -197,6 +200,7 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
     setModo(nome === "votacao" || nome === "revisao" ? "leve" : "normal");
     if (visual && !eu.figurantes) {
       eu.figurantes = ligarFigurantes({ modo: localStorage.getItem("hv-forcar-jogo") === "1" ? "intervalo" : "raf" });
+      galeriaPadrao().ligar(!j.rapido); // modo rápido: as Necos passam, mas sem tiro ao alvo
     }
     const p = fn(cenaEl, j);
     // depois da 1ª tela, cada troca leva o topo da cena pra vista e o foco pro título

@@ -1,12 +1,13 @@
 // Índice de ações da Neco: tudo que ela sabe aprontar, num lugar só.
-// As travessuras (sorteio a cada 6–14 s) e as reações a um card/voto sorteiam daqui.
+// As travessuras (modo caos: sorteio a cada 3–7 s) e as reações a um card/voto sorteiam daqui.
 //   { id, rodar(neco, alvo?), peso, leve (pode rodar junto com outra), alvo (aceita um elemento alvo),
-//     voto (false: não serve de reação a um voto), travessura (false: fica fora do sorteio de 6–14 s) }
+//     voto (false: não serve de reação a um voto), travessura (false: fica fora do sorteio do modo caos) }
 
 import { pesado, sorteio, chance } from "../../engine/rng.js";
 import { naTela } from "../../engine/palco.js";
 import { pausado } from "../../core/pausa.js";
 import { criarMotor } from "./motor.js";
+import { GOLPES, listarGolpes, duracaoGolpe } from "./golpes.js";
 import { laser, teleporte, fala, gigante } from "./travessuras/neco.js";
 import { telefone, horda, chuva, persegue } from "./travessuras/invasao.js";
 import { roubaBotao, terremoto, embaralha, vira, renomeia, pisca } from "./travessuras/pagina.js";
@@ -94,4 +95,28 @@ export function reagir(n, alvo, { exceto = [] } = {}) {
   const a = pesado(lista.length ? lista : reacoesDeVoto());
   if (!a) return { id: null, fim: Promise.resolve() };
   return { id: a.id, fim: a.rodar(n, alvo) };
+}
+
+// Clique na Neco (header, apresentadora…): ~70% das vezes ela faz um golpe com a tag "clique" NELA MESMA
+// (não sai do lugar, então a contagem da vingança continua valendo). Os testes zeram: CLIQUE.chance = 0.
+//   chance: probabilidade de um golpe · intervaloMs: folga depois de um golpe acabar
+//   maxMs: golpes mais longos ficam de fora · semTags: golpes com essas tags ficam de fora (o gato gigante não cabe no header)
+export const CLIQUE = { chance: 0.7, intervaloMs: 900, maxMs: 2500, semTags: ["grande"] };
+let livreEm = 0;
+let ultimoGolpe = null;
+
+// Devolve true se um golpe começou; false = quem chamou faz a reação de sempre (hit + "Burakkyua!").
+export function reagirAoClique(neco) {
+  const agora = performance.now();
+  if (!neco?.golpe || pausado() || agora < livreEm || !chance(CLIQUE.chance)) return false;
+  const ok = (id) => duracaoGolpe(id) <= CLIQUE.maxMs && !CLIQUE.semTags.some((t) => GOLPES[id].tags.includes(t));
+  const ids = listarGolpes(["clique"]).filter(ok);
+  const id = sorteio(ids.filter((x) => x !== ultimoGolpe).length ? ids.filter((x) => x !== ultimoGolpe) : ids);
+  if (!id) return false;
+  // não atropela um aviso da vingança que acabou de aparecer no balão
+  const ms = neco.golpe(id, { falar: !neco.timerFala });
+  if (!ms) return false;
+  ultimoGolpe = id;
+  livreEm = agora + ms + CLIQUE.intervaloMs;
+  return true;
 }

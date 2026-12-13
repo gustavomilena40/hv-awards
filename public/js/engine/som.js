@@ -5,6 +5,8 @@ let mudo = false;
 const liberar = () => { liberado = true; };
 addEventListener("pointerdown", liberar, { once: true });
 addEventListener("keydown", liberar, { once: true });
+// Pra quem segura o pointerdown (stopPropagation) e mesmo assim é um toque do usuário (galeria).
+export const liberarSom = liberar;
 
 export const setMudo = (v) => { mudo = v; };
 export const estaMudo = () => mudo;

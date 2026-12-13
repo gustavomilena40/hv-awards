@@ -18,6 +18,7 @@ import { Ator } from "./ator.js";
 import { abrirPortal } from "./portal.js";
 import { retangulo, nomeDe } from "./alvo.js";
 import { CENAS } from "./cenas/index.js";
+import { golpe } from "./golpes.js";
 
 const FOLGA_MS = 1500;
 
@@ -63,6 +64,7 @@ export async function criarMotor({
       portal: (x, y, o) => abrirPortal(palco, x, y, o),
       som: (s, v) => { if (vivo()) som(s, v); },
       espera,
+      golpe: (ator, id, o) => (vivo() ? golpe(ator, id, o) : Promise.resolve(0)),
       confete: (o) => { if (vivo()) confete({ x: r.cx, y: r.cy }, o); },
       // treme o alvo (se for um elemento)
       treme: () => {

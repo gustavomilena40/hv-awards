@@ -171,9 +171,9 @@ body.calma .mv-aba { bottom: calc(76px + env(safe-area-inset-bottom)); }
 .aviso .mais { margin: 14px 0 0; }
 body.no-jogo .jogo-cena > .aviso { padding-bottom: 60px; }
 
-/* Necos passando ao fundo (jogo/figurantes.js) */
-.figurantes { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.passante { position: absolute; left: 0; top: 0; will-change: transform; }
+/* Necos passando (jogo/figurantes.js): por cima dos cards (abaixo do palco fixo, z 6); a camada não pega
+   toque, só os passantes (alvos da galeria, css/neco/galeria.css) */
+.figurantes { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
 body.calma .figurantes { display: none; }
 
 

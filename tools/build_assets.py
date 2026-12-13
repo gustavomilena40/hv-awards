@@ -19,7 +19,20 @@ TIRAS = {"idle": 0, "walk": 10, "laser": 90, "phone": 410,
          "caranguejo": 725, "lata": 445, "comer": 712, "ladra": 420, "brava": 706,
          # motor da Neco (cenas com portais)
          "pulo": 36, "giro": 80, "aviao": 705, "arremessada": 421, "aponta": 786,
-         "danca": 419, "vitoria": 52, "surge": 122, "saltita": 390, "balanca": 707}
+         "danca": 419, "vitoria": 52, "surge": 122, "saltita": 390, "balanca": 707,
+         # índice de golpes (motor/golpes.js): golpes e seus efeitos (efeito = tira própria)
+         "cospe": 112, "chama": 113, "agarra": 100, "boom": 102, "patada": 172, "pata": 175,
+         "soco": 2, "chute": 3, "princesa": 422, "pilar": 424, "gigante": 204,
+         # (cogumelo 159/162, gato-jato 125/124 e pano 435 saíram: efeito vira ruído ou sem nada novo)
+         # movimento e poses
+         "dash": 58, "corre": 704, "esquiva": 56, "engatinha": 60, "continencia": 157,
+         "luta": 708, "carrega": 771, "susto": 703,
+         # dano (tiro ao alvo)
+         "apanha": 24, "apanhaar": 27, "cai": 29, "voa": 30, "esmagada": 709, "ko": 158}
+# efeitos com brilho (mistura aditiva no original): o CSS usa mix-blend-mode: screen
+EFEITOS = {"chama", "boom", "pata", "pilar"}
+# teto por quadro das tiras do índice (as sequências originais seguram quadros por segundos)
+TETO_GOLPES = 400
 # quadros que ficam parados tempo demais na sequência original (ms máximo por quadro)
 MAX_MS = {"aponta": 500, "vitoria": 300}
 
@@ -33,6 +46,13 @@ SONS = {
     "gope": "Neco_B0AA03", "hidebu": "Neco_B0AA04", "sim": "Neco_B0AA55",
     "vendo": "neco52", "multiplica": "Neco_B0AA27", "nyuiin": "Neco_B0AA43",
     "immelmann": "Neco_B2AA009", "love": "Neco_B0AA510", "toma": "Neco_B0AA62",
+    # índice de golpes e tiro ao alvo
+    "ufa": "Neco_B0AA65", "perdoa": "Neco_B0AA05", "oppuppa": "Neco_B0AA21", "shaa": "Neco_B0AA24",
+    "servos": "Neco_B0AA64", "naoacerta": "Neco_B0AA32", "vinganca": "Neco_B0AA38", "dori": "Neco_B0AA46",
+    "godcat": "Neco_B0AA47", "nhowa": "Neco_B0AA50", "suavez": "Neco_B0AA52", "gyafun": "Neco_B0AA56",
+    "ko": "Neco_B0AA60", "panch": "Neco_B0AA12", "kick": "Neco_B0AA13", "fire": "Neco_B0AA14",
+    "queime": "Neco_B0AA42", "bokaan": "Neco_B0AA44", "seria": "neco58", "tempura": "Neco_B0AA36",
+    "formacao": "Neco_B0AA54", "acabou": "Neco_B0AA71",
 }
 
 
@@ -74,6 +94,11 @@ def main():
                     ms.append(100)
         if tira in MAX_MS:
             ms = [min(m, MAX_MS[tira]) for m in ms]
+        elif list(TIRAS).index(tira) >= list(TIRAS).index("cospe"):
+            ms = [min(m, TETO_GOLPES) for m in ms]
+        if tira in EFEITOS and len(nomes) > 12:  # efeitos longos: 1 quadro a cada 2 (peso)
+            ms = [sum(ms[i:i + 2]) for i in range(0, len(ms), 2)]
+            nomes = nomes[::2]
         quadros = [quadro(n) for n in nomes]
         caixas = [q.getbbox() for q in quadros if q.getbbox()]
         x0 = min(c[0] for c in caixas); y0 = min(c[1] for c in caixas)
@@ -82,9 +107,13 @@ def main():
         img = Image.new("RGBA", (w * len(quadros), h))
         for i, q in enumerate(quadros):
             img.paste(q.crop((x0, y0, x1, y1)), (i * w, 0))
+        if tira in EFEITOS:  # paleta de 128 cores: os efeitos são gradientes enormes
+            img = img.quantize(colors=128, method=Image.Quantize.FASTOCTREE)
         img.save(SAIDA / f"{tira}.png", optimize=True)
         info[tira] = {"w": w, "h": h, "n": len(quadros),
                       "pesX": ax - x0, "pesY": ay - y0, "ms": ms}
+        if tira in EFEITOS:
+            info[tira]["mistura"] = True
         print(f"{tira:9} {len(quadros):2} quadros {w}x{h}")
 
     # feixe real do laser (efeito .pat, seq 94), a meia escala, com o ponto de origem (olho)

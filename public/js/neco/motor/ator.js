@@ -6,6 +6,10 @@ import { INFO, aplicar, duracao } from "../../engine/sprite.js";
 import { espera } from "../../engine/rng.js";
 import { abrirPortal } from "./portal.js";
 
+// Espera uma animação WAAPI acabar, com teto de tempo: fora da tela o navegador pode nem rodar os quadros
+// (o gato gigante começa escondido embaixo da borda) e o .finished nunca chegaria.
+const terminar = (an, ms) => Promise.race([an.finished.catch(() => {}), espera(ms + 80)]);
+
 export class Ator {
   constructor(palco, { escala = 2, cartola = false, x = -200, y = -200, lado = 1, som = () => {} } = {}) {
     this.palco = palco;
@@ -100,7 +104,7 @@ export class Ator {
       ? [{ translate: `${de[0]}px ${de[1]}px` }, { translate: `${meio[0]}px ${meio[1]}px` }, { translate: `${x}px ${y}px` }]
       : [{ translate: `${de[0]}px ${de[1]}px` }, { translate: `${x}px ${y}px` }];
     this.por(x, y);
-    await this.el.animate(quadros, { duration: ms, easing }).finished.catch(() => {});
+    await terminar(this.el.animate(quadros, { duration: ms, easing }), ms);
   }
 
   // Pulo no lugar (ou até x, y) com a animação de pulo.
@@ -117,8 +121,7 @@ export class Ator {
     const [x1, y1] = pontos.at(-1);
     this.olhar(x1 < x0 ? -1 : 1);
     this.por(x1, y1);
-    await this.el.animate(pontos.map(([x, y]) => ({ translate: `${x}px ${y}px` })), { duration: ms, easing: "linear" })
-      .finished.catch(() => {});
+    await terminar(this.el.animate(pontos.map(([x, y]) => ({ translate: `${x}px ${y}px` })), { duration: ms, easing: "linear" }), ms);
   }
 
   remover() { this.portal?.el.remove(); this.el.remove(); }

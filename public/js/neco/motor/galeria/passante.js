@@ -19,7 +19,8 @@ export const ANDARES = {
   saltita: { v: [60, 100], peso: 2 },
   engatinha: { v: [25, 45], peso: 1 },
   cats: { v: [70, 120], peso: 1 },
-  dash: { v: [220, 300], peso: 1 },
+  // voo de cobra (o meio do dash) em loop do começo ao fim da travessia, sem parar pra pose
+  cobra: { v: [220, 300], peso: 1, semPose: true },
 };
 // Poses no meio do caminho (anim, vezes).
 export const POSES = [
@@ -53,7 +54,7 @@ export class Passante extends Entidade {
     this.rapido = a.rapido ? entre(...a.rapido) : 1;
     this.andando();
     // vai parar pra uma pose? (num ponto entre 25% e 75% da travessia)
-    this.pararEm = chance(pose) ? entre(0.25, 0.75) * largura : null;
+    this.pararEm = !ANDARES[this.andar]?.semPose && chance(pose) ? entre(0.25, 0.75) * largura : null;
     this.parada = 0;
   }
   andando() { this.ator.tocar(this.andar, { vezes: "infinite", rapido: this.rapido }); }

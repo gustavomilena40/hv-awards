@@ -27,6 +27,8 @@ TIRAS = {"idle": 0, "walk": 10, "laser": 90, "phone": 410,
          # movimento e poses
          "dash": 58, "corre": 704, "esquiva": 56, "engatinha": 60, "continencia": 157,
          "luta": 708, "carrega": 771, "susto": 703,
+         # só o voo de cobra do dash (quadros 2–7), pra tocar em loop sem decolar/pousar de novo
+         "cobra": (58, 2, 8),
          # dano (tiro ao alvo)
          "apanha": 24, "apanhaar": 27, "cai": 29, "voa": 30, "esmagada": 709, "ko": 158}
 # efeitos com brilho (mistura aditiva no original): o CSS usa mix-blend-mode: screen
@@ -80,6 +82,9 @@ def main():
 
     info = {}
     for tira, seq in TIRAS.items():
+        corte = None
+        if isinstance(seq, tuple):  # (seq, primeiro, fim): só esse trecho dos quadros
+            seq, *corte = seq
         nomes, ms = [], []
         for qd in dados["sequencias"][str(seq)]["quadros"]:
             s = qd.get("sprite")
@@ -96,6 +101,8 @@ def main():
             ms = [min(m, MAX_MS[tira]) for m in ms]
         elif list(TIRAS).index(tira) >= list(TIRAS).index("cospe"):
             ms = [min(m, TETO_GOLPES) for m in ms]
+        if corte:
+            nomes, ms = nomes[corte[0]:corte[1]], ms[corte[0]:corte[1]]
         if tira in EFEITOS and len(nomes) > 12:  # efeitos longos: 1 quadro a cada 2 (peso)
             ms = [sum(ms[i:i + 2]) for i in range(0, len(ms), 2)]
             nomes = nomes[::2]

@@ -1,5 +1,5 @@
 // Necos passando pela votação: de vez em quando uma Neco pequena atravessa a tela (andando, correndo,
-// saltitando, engatinhando, de gato, num dash) e às vezes para pra uma pose. Cada uma é alvo da galeria
+// saltitando, engatinhando, de gato, voando de cobra) e às vezes para pra uma pose. Cada uma é alvo da galeria
 // de tiro ao alvo (motor/galeria): tocar nela pontua e NUNCA seleciona o card que está embaixo.
 // Camada fixa (z 5) sem clique; só os passantes recebem toque. Para e some com a pausa (calma, envio…).
 

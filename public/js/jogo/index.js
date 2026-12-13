@@ -45,9 +45,9 @@ const VISTA = "hv-abertura-vista";
 const VOTOS = "hv-votos-final";
 const RAPIDO = "hv-modo-rapido";
 // já viu as categorias de REVOTAR (enviou depois da mudança ou já foi levado a revotar): não força de novo
-const REVOTO = "hv-revoto-1";
+const REVOTO = "hv-revoto-2"; // sobe o número quando REVOTAR ganha categoria nova
 
-// Amostra do ensaio: 15 candidatas (1 a cada 2) + as 2 extras = 17, como na votação de verdade.
+// Amostra do ensaio: 15 candidatas (1 a cada 2) + as 3 extras = 18, como na votação de verdade.
 export const amostraEnsaio = () => oficiais(CANDIDATAS.filter((_, i) => i % 2 === 0).map((c) => c.id));
 // No ensaio, toda categoria ganha opções meme de exemplo (pra ver o visual), sem mexer no MEMES de verdade.
 const EXEMPLOS_MEME = [

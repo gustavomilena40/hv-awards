@@ -73,7 +73,7 @@ export const CANDIDATAS = [
     ["maior-gado", "Maior gado"],
     ["mais-corno", "Mais corno"],
     ["drama-de-relacionamento", "Melhor drama de relacionamento"],
-    ["briga-do-ano", "Melhor briga do ano"],
+    ["briga-do-ano", "Maior briga do ano"],
     ["pior-emprego", "Pior emprego / pior PC da firma"],
     ["mais-gostoso", "Membro mais gostoso do ano"],
   ]),
@@ -126,7 +126,8 @@ export const INDICADOS_PROPRIOS = {
 // Categorias extras: fora da pré-votação, sempre entram na votação final (no fim).
 export const EXTRAS = [
   // multipla: vota em quantos quiser (cada um vira uma linha do envio; o placar vira o ranking)
-  { id: "melhor-ragebaiter", titulo: "Melhor ragebaiter", grupo: "Extra" },
+  { id: "melhor-ragebaiter", titulo: "Maior ragebaiter", grupo: "Extra" },
+  { id: "maior-brigao", titulo: "Maior brigão", grupo: "Extra" },
   { id: "melhor-pulcha", titulo: "Membro mais forte do Pulchaverso", grupo: "Extra", multipla: true },
 ];
 
@@ -135,7 +136,7 @@ export const oficiais = (finalistas) => [...finalistas, ...EXTRAS.map((c) => c.i
 
 // Categorias que mudaram depois que a votação final abriu (opções novas ou categoria nova): quem já enviou
 // volta direto nelas, com os outros votos preenchidos, e reenvia (substitui o envio antigo).
-export const REVOTAR = ["briga-do-ano", "melhor-ragebaiter"];
+export const REVOTAR = ["briga-do-ano", "melhor-ragebaiter", "maior-brigao"];
 export const categoria = (id) => CANDIDATAS.find((c) => c.id === id) ?? EXTRAS.find((c) => c.id === id);
 export const ehMultipla = (id) => !!categoria(id)?.multipla;
 // Opções meme por categoria (somadas aos indicados). ids com prefixo "meme-", que caibam em /^[a-z0-9-]{1,40}$/.

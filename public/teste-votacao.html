@@ -150,7 +150,7 @@ async function abrir(hash = "") {
   return w;
 }
 const erros = [];
-const LS = ["hv-revoto-1", "hv-eleitor", "hv-abertura-vista", "hv-rascunho-final", "hv-envios-final", "hv-votos-final", "hv-forcar-jogo", "hv-modo-rapido"];
+const LS = ["hv-revoto-2", "hv-eleitor", "hv-abertura-vista", "hv-rascunho-final", "hv-envios-final", "hv-votos-final", "hv-forcar-jogo", "hv-modo-rapido"];
 const limparLS = () => LS.forEach((k) => localStorage.removeItem(k));
 const apiChamadas = (w) => w.performance.getEntriesByType("resource").filter((e) => e.name.includes("/api/")).length;
 // "Quem é você?": escolhe o 3º participante e confirma (onde estiver: por cima da cortina ou na cena)
@@ -191,13 +191,13 @@ if (local && senha) {
       await ate(() => d.querySelector(".ab-show .chegada"), 5000, "chegada depois das cortinas");
       await ate(() => d.querySelector(".ch-neco .spr")?.dataset.anim === "idle-cartola", 6000, "cartola caiu");
       await ate(() => d.querySelector(".ab-show .desfile"), 8000, "categorias correndo");
-      certo(d.querySelectorAll(".df-lista li").length === 17, `desfile com ${d.querySelectorAll(".df-lista li").length}`);
+      certo(d.querySelectorAll(".df-lista li").length === 18, `desfile com ${d.querySelectorAll(".df-lista li").length}`);
       await ate(() => d.querySelector(".passo") && !d.querySelector(".abertura"), 8000, "cai direto na 1ª categoria");
       certo(passoN(d) === 1, "começa na 1ª");
       certo(!d.querySelector(".palco-cer").hidden, "apresentadora no palco");
       certo(getComputedStyle(d.querySelector(".palco-neco")).display === "none", "Neco do header some");
       certo(d.querySelector(".pc-balao").textContent.length > 0, "apresentadora fala");
-      certo(d.querySelector(".passo-n").textContent.includes("/ 17"), "17 categorias no ensaio");
+      certo(d.querySelector(".passo-n").textContent.includes("/ 18"), "18 categorias no ensaio");
       // fluxo rápido: depois de ir na revisão e voltar numa categoria, confirmar segue pra próxima sem voto
       d.querySelector(".jogo .cv").click(); d.querySelector(".confirmar").click();
       await ate(() => passoN(d) === 2, 3000, "2ª");
@@ -208,7 +208,7 @@ if (local && senha) {
       d.querySelectorAll(".jogo .cv")[1].click(); d.querySelector(".confirmar").click();
       await ate(() => passoN(d) === 2, 3000, "confirmar foi pra próxima sem voto, não pra revisão");
       // Pulchaverso: última categoria, pelo painel
-      d.querySelector(".mv-linha[data-i='16']").click();
+      d.querySelector(".mv-linha[data-i='17']").click();
       await ate(() => d.querySelector(".cv-lupa"), 3000, "lupa");
       const lupa = d.querySelector(".cv-lupa");
       lupa.click();
@@ -301,7 +301,7 @@ if (local && senha) {
     const finalistas = ["maior-gado", "mais-corno", "mais-otaku"];
     await admin("definir_finalistas", { finalistas });
     await admin("abrir");
-    const total = finalistas.length + 2; // + melhor-ragebaiter e melhor-pulcha (extras)
+    const total = finalistas.length + 3; // + ragebaiter, brigão e Pulchaverso (extras)
 
     let w, d;
     await teste("aberta: abertura, pular, figurantes", async () => {

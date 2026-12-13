@@ -20,7 +20,7 @@ import { ehEnsaio, forcado, tokens } from "./jogo/modo.js";
 const JOGO_NA_FINAL = true;
 // Em construção: o site de verdade mostra só um aviso enquanto o Gustavo termina a votação final.
 // O #ensaio, o admin (estatueta) e o servidor local continuam normais. Pra liberar: false e publicar.
-const EM_CONSTRUCAO = true;
+const EM_CONSTRUCAO = false;
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 // Passagem secreta pro Gustavo testar o site de verdade: o link #real, ou 5 toques no título "Palco em construção".
 // Fica lembrado neste aparelho (hv-ver-real); #fechar apaga.

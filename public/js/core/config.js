@@ -25,6 +25,7 @@ export const MEMBROS = [
   {"id": "jpg", "nome": "JPG", "foto": "assets/membros/jpg.jpg"},
   {"id": "jv", "nome": "JV", "foto": "assets/membros/jv.jpg"},
   {"id": "lopes", "nome": "Lopes", "foto": "assets/membros/lopes.jpg"},
+  {"id": "mabel", "nome": "Mabel", "foto": "assets/membros/mabel.jpg"},
   {"id": "naike", "nome": "Naike", "foto": "assets/membros/naike.jpg"},
   {"id": "nic-tchola", "nome": "Nic", "foto": "assets/membros/nic-tchola.jpg"},
   {"id": "paukla", "nome": "Paula", "foto": "assets/membros/paukla.jpg"},

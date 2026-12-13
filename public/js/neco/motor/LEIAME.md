@@ -1,5 +1,15 @@
 # Motor da Neco
 
+> **Filosofia:** este projeto escreve o motor web da Neco. O HV Awards é só um dos lugares que o usam.
+> Toda função da biblioteca da Neco tem que ser **plugável** (encaixa em qualquer tela, cena ou personagem)
+> e **desligável** (liga e desliga sem quebrar o resto). Isso vale para cenas, travessuras, vingança, personagens, sons e falas.
+> Peça nova entra como algo registrável, com tags, chave de ligar/desligar e sem saber de votação, card ou categoria.
+
+**Ainda acoplado (a desacoplar quando mexer):**
+- a vingança só funciona na Neco do header;
+- o modo caos (`travessuras/catalogo.js`) é global e usa uma Neco só;
+- as ações antigas recebem a Neco direto, em vez de receber a API do motor.
+
 Tudo que é Neco mora aqui, com uma porta só: `js/neco/motor/index.js`.
 Depende apenas de `js/engine/` e de `js/core/pausa.js`. Não conhece votação, card nem categoria.
 CSS: `css/engine/sprite.css` e `css/neco/motor.css`. As ações antigas também usam `css/neco/travessuras.css`, e a vingança usa `vinganca.css`.

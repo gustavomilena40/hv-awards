@@ -2,6 +2,7 @@
 // Envio: pausar("envio") → servico.votar → (com visual) carimbo "LACRADO" e os envelopes voam → enviado.
 // Em erro, a Neco fala a mensagem do servidor e nada se perde.
 
+import { linhaEleitor } from "./eleitor.js";
 import { pausar } from "../../core/pausa.js";
 import { esc } from "../../core/util.js";
 import { espera } from "../../engine/rng.js";
@@ -37,6 +38,7 @@ export function revisao(el, j) {
   el.innerHTML = `
     <section class="revisao" aria-labelledby="rev-tit">
       <div class="marquise"><h2 id="rev-tit" class="passo-tit" tabindex="-1">Seus envelopes</h2></div>
+      ${j.nomeEleitor?.() ? linhaEleitor(j.nomeEleitor()) : ""}
       <p class="rev-resumo">${n} de ${etapas.total} categorias votadas${puladas ? ` · <b>${puladas} pulada${puladas > 1 ? "s" : ""}</b> (tudo bem, dá pra mandar assim)` : ""}. Toque numa pra trocar.</p>
       <ol class="rev-lista">
         ${etapas.cats.map((cat, i) => {
@@ -60,6 +62,7 @@ export function revisao(el, j) {
 
   return new Promise((ir) => {
     j.sair = ir;
+    el.querySelector(".quem-trocar")?.addEventListener("click", () => ir("quem"));
     el.querySelector(".rev-lista").addEventListener("click", (e) => {
       const b = e.target.closest(".rev-item");
       if (!b) return;

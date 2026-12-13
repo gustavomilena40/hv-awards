@@ -1,11 +1,14 @@
-import { ID, apagarEnvios, corpo, erro, json, lerEstado, listaEnvios } from "../../lib/servidor.js";
-import { ehMultipla, indicadosDe, oficiais } from "../../public/js/core/config.js";
+import { ID, apagarEleitores, apagarEnvios, corpo, criarEleitores, erro, json, lerEstado, listaEnvios } from "../../lib/servidor.js";
+import { MEMBROS, ehMultipla, indicadosDe, oficiais } from "../../public/js/core/config.js";
 
 export async function onRequestPost({ request, env }) {
   const b = await corpo(request);
   const votos = b?.votos;
   const substitui = listaEnvios(b?.substitui);
   if (!substitui) return erro("Envio anterior inválido.");
+  // quem está votando: um dos participantes (o Gustavo pediu; nome repetido pode votar)
+  const eleitor = b?.eleitor;
+  if (typeof eleitor !== "string" || !MEMBROS.some((m) => m.id === eleitor)) return erro("Escolhe quem você é na lista, nya.");
   const estado = await lerEstado(env.DB);
   if (estado.fase !== "aberta") return erro("A votação não está aberta.", 409);
   const finalistas = oficiais(estado.finalistas);
@@ -24,6 +27,10 @@ export async function onRequestPost({ request, env }) {
 
   const envio = crypto.randomUUID();
   const st = env.DB.prepare("INSERT INTO votos (rodada, categoria, indicado, envio) VALUES ('final', ?, ?, ?)");
-  await env.DB.batch([...apagarEnvios(env.DB, "final", substitui), ...votos.map((v) => st.bind(v.categoria, v.indicado, envio))]);
+  await env.DB.batch([
+    ...apagarEnvios(env.DB, "final", substitui), ...apagarEleitores(env.DB, substitui),
+    ...votos.map((v) => st.bind(v.categoria, v.indicado, envio)),
+    env.DB.prepare("INSERT INTO eleitores (envio, membro) VALUES (?, ?)").bind(envio, eleitor),
+  ]);
   return json({ ok: true, envio });
 }

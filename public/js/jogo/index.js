@@ -10,13 +10,14 @@
 // Storage: hv-abertura-vista (abertura vista), hv-rascunho-final (rascunho), hv-votos-final (o último envio,
 // pro resumo "Meus votos" depois de recarregar), hv-modo-rapido (pula desfile, anúncios e entradas).
 // No ensaio o rascunho fica no sessionStorage.
+// Quem vota: logo depois do "Entrar" a pessoa escolhe o próprio nome (votacao/eleitor.js, hv-eleitor); vai no envio.
 //
 // Uma Neco só: durante o jogo a Neco do header some e a apresentadora de cartola (neco/motor/apresentadora)
 // fica no palco preso no topo; ctx.neco, as travessuras e as reações passam a ser ela.
 
 import { pararReacoes } from "./votacao/reacoes.js";
 import { api } from "../core/api.js";
-import { CANDIDATAS, oficiais, indicadosDe } from "../core/config.js";
+import { CANDIDATAS, MEMBROS, oficiais, indicadosDe } from "../core/config.js";
 import { esc, meusEnvios, guardarEnvios } from "../core/util.js";
 import { pausar } from "../core/pausa.js";
 import { espera } from "../engine/rng.js";
@@ -38,6 +39,7 @@ import { chegada } from "./cerimonia/chegada.js";
 import { desfile } from "./cerimonia/desfile.js";
 import { criarComentarios } from "./cerimonia/comentarios.js";
 import { fecharZoom } from "./votacao/zoom.js";
+import { guardaEleitor, escolherEleitor } from "./votacao/eleitor.js";
 
 const VISTA = "hv-abertura-vista";
 const VOTOS = "hv-votos-final";
@@ -72,11 +74,11 @@ export function desmontar() {
   document.body.classList.remove("no-jogo", "abrindo");
 }
 
-function servicoReal(ctx) {
+function servicoReal(ctx, quem) {
   const ler = () => { try { return JSON.parse(localStorage.getItem(VOTOS)); } catch { return null; } };
   return {
     async votar(votos, obj) {
-      const r = await api.votar(votos, meusEnvios("final"));
+      const r = await api.votar(votos, meusEnvios("final"), quem.ler());
       guardarEnvios("final", [r.envio]);
       localStorage.setItem(VOTOS, JSON.stringify(obj));
     },
@@ -151,7 +153,8 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
   });
   usarNeco(neco);
   const jctx = { ...ctx, neco };
-  const servico = ensaio ? servicoEnsaio(jctx) : servicoReal(jctx);
+  const quem = guardaEleitor(ensaio);
+  const servico = ensaio ? servicoEnsaio(jctx) : servicoReal(jctx, quem);
   main.querySelector(".faixa-ensaio a")?.addEventListener("click", (e) => {
     e.preventDefault();
     history.replaceState(null, "", location.pathname + location.search);
@@ -162,6 +165,8 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
     ctx: jctx, etapas, servico, visual, ensaio, cena: null, sair: null,
     coment: criarComentarios(neco),
     get rapido() { return localStorage.getItem(RAPIDO) === "1"; },
+    quem,
+    nomeEleitor: () => MEMBROS.find((m) => m.id === quem.ler())?.nome ?? null,
   };
   const botaoRapido = palco.querySelector(".pc-rapido");
   const mostrarRapido = () => botaoRapido.setAttribute("aria-pressed", j.rapido);
@@ -220,8 +225,14 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
       await abertura(cenaEl, j, eu);
       if (!ensaio) localStorage.setItem(VISTA, "1");
       primeira = false;
+      if (!quem.ler()) return "quem"; // pulou a abertura antes de escolher o nome
       return etapas.retomar() ? "revisao" : "votacao";
     },
+    // "Quem é você?" fora da abertura (pulou, voltou depois ou "trocar" na revisão)
+    quem: () => entrar("quem", async (el) => {
+      quem.gravar(await escolherEleitor(el, { membros: MEMBROS, atual: quem.ler() }));
+      return etapas.retomar() ? "revisao" : "votacao";
+    }),
     votacao: () => entrar("votacao", passo),
     revisao: () => entrar("revisao", revisao),
     enviado: () => entrar("enviado", enviado),
@@ -232,6 +243,7 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
   if (servico.jaEnviou()) inicio = "enviado";
   // #abertura na URL: mostra a abertura de novo (pra rever a cerimônia)
   else if (ensaio || tokens().has("abertura") || !localStorage.getItem(VISTA)) inicio = "abertura";
+  else if (!quem.ler()) inicio = "quem";
   else inicio = etapas.retomar() ? "revisao" : "votacao";
 
   try {
@@ -266,6 +278,14 @@ async function abertura(cenaEl, j, eu) {
     });
     const seq = (async () => {
       await cortina(raiz);
+      // logo depois do Entrar: quem é você? (só se ainda não escolheu neste aparelho)
+      if (!j.quem.ler()) {
+        const caixa = document.createElement("div");
+        caixa.className = "ab-quem";
+        raiz.append(caixa);
+        j.quem.gravar(await escolherEleitor(caixa, { membros: MEMBROS }));
+        caixa.remove();
+      }
       const show = document.createElement("div");
       show.className = "ab-show";
       raiz.append(show);

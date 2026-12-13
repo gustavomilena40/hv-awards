@@ -1,5 +1,5 @@
 import {
-  CANDIDATAS, ID, MAX_PRE, apagarEnvios, corpo, envios, erro, gravar, json, lerEstado, listaEnvios, listarEnvios, rankingPre, senhaOk,
+  CANDIDATAS, ID, MAX_PRE, apagarEleitores, apagarEnvios, quemVotou, corpo, envios, erro, gravar, json, lerEstado, listaEnvios, listarEnvios, rankingPre, senhaOk,
 } from "../../lib/servidor.js";
 
 const VALIDAS = new Set(CANDIDATAS.map((c) => c.id));
@@ -12,6 +12,7 @@ async function ver(db) {
     pre: await rankingPre(db),
     envios_pre: await envios(db, "pre"),
     envios_final: await envios(db, "final"),
+    eleitores: await quemVotou(db), // quem votou na final (só os nomes)
   };
 }
 
@@ -34,7 +35,7 @@ export async function onRequestPost({ request, env }) {
       const lista = listaEnvios(b.envios);
       if (!lista || !lista.length) return erro("Nenhum envio válido.");
       if (fase === "revelada") return erro("O resultado já foi revelado.", 409);
-      await db.batch(apagarEnvios(db, rodada, lista));
+      await db.batch([...apagarEnvios(db, rodada, lista), ...(rodada === "final" ? apagarEleitores(db, lista) : [])]);
       return json({ rodada, envios: await listarEnvios(db, rodada) });
     }
     case "encerrar_pre": {
@@ -68,7 +69,7 @@ export async function onRequestPost({ request, env }) {
     }
     case "zerar":
       if (b.confirmar !== "ZERAR") return erro("Confirmação faltando.");
-      await db.batch([db.prepare("DELETE FROM votos"), gravar(db, "fase", "pre"), gravar(db, "finalistas", "[]")]);
+      await db.batch([db.prepare("DELETE FROM votos"), ...apagarEleitores(db, []), db.prepare("DELETE FROM eleitores"), gravar(db, "fase", "pre"), gravar(db, "finalistas", "[]")]);
       break;
     default:
       return erro("Ação desconhecida.");

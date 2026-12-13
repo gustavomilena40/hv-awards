@@ -150,9 +150,18 @@ async function abrir(hash = "") {
   return w;
 }
 const erros = [];
-const LS = ["hv-abertura-vista", "hv-rascunho-final", "hv-envios-final", "hv-votos-final", "hv-forcar-jogo", "hv-modo-rapido"];
+const LS = ["hv-eleitor", "hv-abertura-vista", "hv-rascunho-final", "hv-envios-final", "hv-votos-final", "hv-forcar-jogo", "hv-modo-rapido"];
 const limparLS = () => LS.forEach((k) => localStorage.removeItem(k));
 const apiChamadas = (w) => w.performance.getEntriesByType("resource").filter((e) => e.name.includes("/api/")).length;
+// "Quem é você?": escolhe o 3º participante e confirma (onde estiver: por cima da cortina ou na cena)
+async function escolherNome(d, onde = ".quem") {
+  await ate(() => d.querySelector(`${onde} .cv`), 5000, "Quem é você?");
+  const c = d.querySelectorAll(`${onde} .cv`)[2];
+  c.click();
+  certo(!d.querySelector(`${onde} .quem-ok`).disabled, "Sou eu! ligado");
+  d.querySelector(`${onde} .quem-ok`).click();
+  return c.dataset.ind;
+}
 const passoN = (d) => +d.querySelector(".passo-n b")?.textContent;
 
 if (local && senha) {
@@ -176,6 +185,9 @@ if (local && senha) {
       await ate(() => d.querySelector(".abertura .ct-entrar"), 4000, "botão Entrar");
       d.querySelector(".ct-entrar").click();
       await ate(() => d.querySelector(".cortina.rufando"), 1000, "rufar");
+      w.sessionStorage.removeItem("hv-eleitor-ensaio");
+      const eu = await escolherNome(d, ".ab-quem");
+      certo(w.sessionStorage.getItem("hv-eleitor-ensaio") === eu && !localStorage.getItem("hv-eleitor"), "ensaio guarda o nome só na sessão");
       await ate(() => d.querySelector(".ab-show .chegada"), 5000, "chegada depois das cortinas");
       await ate(() => d.querySelector(".ch-neco .spr")?.dataset.anim === "idle-cartola", 6000, "cartola caiu");
       await ate(() => d.querySelector(".ab-show .desfile"), 8000, "categorias correndo");
@@ -275,6 +287,9 @@ if (local && senha) {
       await ate(() => d.querySelector(".ab-simples .comecar"), 4000, "abertura simples");
       certo(!d.querySelector(".abertura"), "sem cortina");
       d.querySelector(".comecar").click();
+      w.sessionStorage.removeItem("hv-eleitor-ensaio");
+      await ate(() => d.querySelector(".passo, .quem"), 3000, "passo ou quem");
+      if (d.querySelector(".quem")) await escolherNome(d);
       await ate(() => d.querySelector(".passo"), 3000, "passo");
       await espera(2500);
       certo(!d.querySelector(".figurantes"), "sem Necos passando");
@@ -297,6 +312,9 @@ if (local && senha) {
       d = w.document;
       await ate(() => d.querySelector(".abertura .cortina"), 5000, "cortina");
       d.querySelector(".ab-pular").click();
+      // pulou antes de escolher o nome: a escolha vem antes da 1ª categoria
+      const eu = await escolherNome(d);
+      certo(localStorage.getItem("hv-eleitor") === eu, "nome guardado");
       await ate(() => d.querySelector(".passo"), 3000, "passo");
       certo(localStorage.getItem("hv-abertura-vista") === "1", "abertura vista");
       certo(d.querySelector(".passo-n").textContent.includes(`/ ${total}`), "progresso");
@@ -367,6 +385,8 @@ if (local && senha) {
       certo(d.querySelectorAll(".resumo-votos li").length === 2, "resumo Meus votos");
       const lista = (await admin("envios", { rodada: "final" })).envios;
       certo(lista.length === 1 && lista[0].itens.length === 2, `servidor: ${JSON.stringify(lista)}`);
+      const v = await admin("ver");
+      certo(v.eleitores?.length === 1 && v.eleitores[0].membro === localStorage.getItem("hv-eleitor"), `quem votou: ${JSON.stringify(v.eleitores)}`);
     });
 
     await teste("aberta: recarregar depois de enviar começa em enviado", async () => {
@@ -395,6 +415,8 @@ if (local && senha) {
       const lista = (await admin("envios", { rodada: "final" })).envios;
       certo(lista.length === 1 && lista[0].envio === env2, "substituiu no servidor");
       certo(lista[0].itens.some(([c, i]) => c === "maior-gado" && i === outro.dataset.ind), "voto mudado");
+      const v = await admin("ver");
+      certo(v.eleitores.length === 1 && v.eleitores[0].envios === 1, `quem votou depois de substituir: ${JSON.stringify(v.eleitores)}`);
     });
 
     await teste("aberta: desfazer apaga no servidor e volta a votação", async () => {
@@ -404,6 +426,10 @@ if (local && senha) {
       certo(JSON.parse(localStorage.getItem("hv-rascunho-final") || "{}")["maior-gado"], "votos voltaram como rascunho");
       const lista = (await admin("envios", { rodada: "final" })).envios;
       certo(lista.length === 0, "servidor sem envios");
+      certo(!(await admin("ver")).eleitores.length, "desfazer apaga quem votou");
+      const r = await fetch("/api/votar", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ votos: [{ categoria: "maior-gado", indicado: "alan" }], substitui: [] }) });
+      certo(r.status === 400, `voto sem nome recusado (${r.status})`);
     });
 
     await teste("sem erros no console do site", () => certo(!erros.length, erros.join(" | ")));

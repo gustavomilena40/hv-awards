@@ -1,6 +1,6 @@
 // Painel do admin: abre com 5 cliques na estatueta do rodapé.
 
-import { MAX_PRE, categoria, indicadosDe } from "../core/config.js";
+import { MAX_PRE, MEMBROS, categoria, indicadosDe } from "../core/config.js";
 import { api } from "../core/api.js";
 import { pausar } from "../core/pausa.js";
 import { esc } from "../core/util.js";
@@ -67,6 +67,7 @@ export function abrirAdmin(ctx) {
       <p class="fase">Fase: <strong>${FASES[d.fase] ?? d.fase}</strong></p>
       <p class="stats"><a class="link-tabela-mini" href="tabela.html" target="_blank">📋 Tabela de lançamentos</a></p>
       <p class="stats">${d.envios_pre} envio${d.envios_pre === 1 ? "" : "s"} na pré-votação · ${d.envios_final} na final</p>
+      ${quemVotouHtml(d)}
       <div class="acoes">
         ${d.fase === "pre" ? `<button class="principal" data-a="encerrar_pre">Encerrar pré-votação</button>` : ""}
         ${podeEscolher ? `<button class="principal" data-a="abrir" ${d.finalistas.length ? "" : "disabled"}>Abrir votação final</button>` : ""}
@@ -213,4 +214,17 @@ export function abrirAdmin(ctx) {
     senha = "";
     login();
   });
+}
+
+// Quem já votou na final (só os nomes, nunca em quem) e quem falta.
+function quemVotouHtml(d) {
+  if (!["aberta", "encerrada", "revelada"].includes(d.fase)) return "";
+  const n = new Map((d.eleitores ?? []).map((e) => [e.membro, e.envios]));
+  const votaram = MEMBROS.filter((m) => n.has(m.id));
+  const faltam = MEMBROS.filter((m) => !n.has(m.id));
+  const nome = (m) => esc(m.nome) + (n.get(m.id) > 1 ? ` <small>×${n.get(m.id)}</small>` : "");
+  return `<div class="quem-votou">
+      <p><strong>Já votaram (${votaram.length} de ${MEMBROS.length}):</strong> ${votaram.map(nome).join(", ") || "ninguém ainda"}</p>
+      <p><strong>Faltam (${faltam.length}):</strong> ${faltam.map(nome).join(", ") || "ninguém, nya!"}</p>
+    </div>`;
 }

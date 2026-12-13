@@ -124,3 +124,14 @@ body.abrindo { overflow: hidden; }
 .ab-show { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 60px 16px calc(24px + env(safe-area-inset-bottom)); }
 .ab-show .chegada { flex: 1; min-height: 0; }
 .ab-show .desfile { color: var(--texto); }
+
+/* "Quem é você?" por cima da cortina aberta, logo depois do Entrar */
+.ab-quem {
+  position: absolute; inset: 0; z-index: 4; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(60px + env(safe-area-inset-top)) 14px 0;
+  background: rgba(11, 5, 11, .94);
+  user-select: none;
+}
+.ab-quem .quem { max-width: 760px; margin: 0 auto; }
+.ab-quem .barra-quem { position: sticky; bottom: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #0b050b 40%); }
+.ab-quem .quem-ok, .barra-quem .quem-ok { width: 100%; max-width: 420px; }

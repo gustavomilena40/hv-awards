@@ -181,3 +181,12 @@ body.calma .figurantes { display: none; }
 .mv-limpar { width: 100%; margin-top: 10px; font-size: 14px; }
 .rev-limpar { margin: 14px 0 0; text-align: center; }
 .mv-limpar.armado, .limpar.armado { border-color: var(--laser); color: var(--laser); }
+
+/* "Quem é você?" (jogo/votacao/eleitor.js) */
+.quem { text-align: center; }
+.quem-antes { margin: 0; font: 700 13px Cinzel, serif; letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
+.quem h2 { margin: 2px 0 4px; font: 900 clamp(30px, 8vw, 44px)/1.1 Cinzel, serif; color: var(--dourado); outline: none; }
+.quem-sub { margin: 0 0 12px; }
+.quem .cv-grade { text-align: left; }
+.quem-linha { margin: 4px 0 10px; text-align: center; font-size: 14px; }
+.quem-linha .link { background: none; border: 0; padding: 0; color: var(--dourado); text-decoration: underline; font: inherit; cursor: pointer; }

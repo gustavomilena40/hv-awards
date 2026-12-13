@@ -17,6 +17,10 @@ import { ehEnsaio, forcado } from "./jogo/modo.js";
 // Na fase "aberta", a votação final nova (jogo/) no lugar da lista antiga (telas/voto.js).
 // TODO Gustavo: confirmar a troca. Com false, a nova só aparece com #jogo ou hv-forcar-jogo=1.
 const JOGO_NA_FINAL = true;
+// Em construção: o site de verdade mostra só um aviso enquanto o Gustavo termina a votação final.
+// O #ensaio, o admin (estatueta) e o servidor local continuam normais. Pra liberar: false e publicar.
+const EM_CONSTRUCAO = true;
+const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 
 const $ = (s) => document.querySelector(s);
 const main = $("#tela");
@@ -70,6 +74,12 @@ async function recarregar() {
   jogo.desmontar();
   // Ensaio pro Gustavo revisar: monta a votação final com uma amostra, em qualquer fase, sem chamar a API.
   if (ehEnsaio()) return jogo.montar(main, ctx, jogo.amostraEnsaio(), { ensaio: true });
+  if (EM_CONSTRUCAO && !LOCAL) {
+    ctx.header("Em construção", "O palco da votação final ainda está sendo montado.");
+    return ctx.aviso("Palco em construção 🔨",
+      "A Neco ainda está pendurando as cortinas e afinando os tambores. Volta daqui a pouco que a votação abre aqui mesmo.",
+      "Martelando, nya!");
+  }
   let e;
   try {
     e = await api.estado();

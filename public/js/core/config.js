@@ -8,6 +8,7 @@ export const MAX_PRE = 15;
 // Membros do grupo (indicados). Gerado por tools/build_fotos.py a partir da pasta membros/.
 export const MEMBROS = [
   {"id": "alan", "nome": "Alan", "foto": "assets/membros/alan.jpg"},
+  {"id": "allef", "nome": "Allef", "foto": "assets/membros/allef.jpg"},
   {"id": "andressa", "nome": "Andressa", "foto": "assets/membros/andressa.jpg"},
   {"id": "boleo", "nome": "Boleo", "foto": "assets/membros/boleo.jpg"},
   {"id": "camelcase", "nome": "_CAMELCASE)", "foto": "assets/membros/camelcase.jpg"},

@@ -175,12 +175,6 @@ body.no-jogo .jogo-cena > .aviso { padding-bottom: 60px; }
 .passante { position: absolute; left: 0; top: 0; will-change: transform; }
 body.calma .figurantes { display: none; }
 
-/* movimento reduzido: sem transições (o visual da Neco já fica desligado em jogo/modo.js) */
-@media (prefers-reduced-motion: reduce) {
-  .opcao.cv, .cv-check, .progresso span, .mv-raiz .mv { transition: none; }
-  .opcao.cv[aria-pressed="true"] { transform: none; }
-  .pisca-linha { animation: none; }
-}
 
 /* limpar votos (painel e revisão) */
 .mv-limpar { width: 100%; margin-top: 10px; font-size: 14px; }

@@ -11,10 +11,11 @@ export const ehEnsaio = () => tokens().has("ensaio");
 // Teste automático: o Edge headless sempre reporta reduced-motion, então o teste força o visual.
 export const forcado = () => tokens().has("jogo") || localStorage.getItem("hv-forcar-jogo") === "1";
 
-// O #ensaio é pra revisar a cerimônia: liga o visual mesmo com "reduzir movimento" no aparelho.
+// A cerimônia é pra todo mundo: o visual fica ligado mesmo com "reduzir movimento" no aparelho
+// (o Windows com "efeitos de animação" desligados reporta isso, e muita gente nem sabe; o Gustavo pediu).
+// Quem não quiser animação tem o "Pular" na abertura e o "Modo rápido". Sem visual: só #simples ou sem sprites.
 export async function visualLigado() {
   if (tokens().has("simples")) return false;
-  if (!forcado() && !ehEnsaio() && matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   try {
     await carregar();
     return true;

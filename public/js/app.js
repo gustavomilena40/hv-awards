@@ -6,7 +6,7 @@ import { esc } from "./core/util.js";
 import { pausar } from "./core/pausa.js";
 import { carregar, aplicar } from "./engine/sprite.js";
 import { som } from "./engine/som.js";
-import { Neco, iniciarTravessuras, cutucada, ligarFuria } from "./neco/motor/index.js";
+import { Neco, iniciarTravessuras, plugarVinganca } from "./neco/motor/index.js";
 import { abrirAdmin } from "./telas/admin.js";
 import * as pre from "./telas/pre.js";
 import * as voto from "./telas/voto.js";
@@ -27,11 +27,14 @@ const neco = new Neco($(".palco-neco"), $("#neco"), $("#balao"));
 aplicar($("#neco-tapete"), "walk", 2);
 aplicar($(".estatueta .spr"), "idle", 2);
 
-$(".neco-btn").addEventListener("click", () => {
-  if (cutucada()) return;
-  neco.tocar("hit");
-  if (!neco.timerFala) neco.falarJa("Burakkyua!");
-  som("clique");
+// A vingança plugada na Neco do header (cutucar demais → cerco).
+plugarVinganca(neco, {
+  gatilho: $(".neco-btn"),
+  aoCutucar: () => {
+    neco.tocar("hit");
+    if (!neco.timerFala) neco.falarJa("Burakkyua!");
+    som("clique");
+  },
 });
 
 // 5 cliques na estatueta abrem o admin
@@ -92,7 +95,6 @@ async function recarregar() {
   }
 }
 
-ligarFuria(neco);
 
 // Quando o header sai da tela, a Neco desce junto (fixa no canto) pra gente ver o que ela fala e faz.
 {

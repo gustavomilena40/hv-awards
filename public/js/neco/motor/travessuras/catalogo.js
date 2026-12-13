@@ -5,7 +5,7 @@ import { pausar, pausado } from "../../../core/pausa.js";
 import { setMudo } from "../../../engine/som.js";
 import { entre, pesado, chance } from "../../../engine/rng.js";
 import { celular } from "../../../engine/palco.js";
-import { ACOES, comentarJa, definirNeco } from "../acoes.js";
+import { ACOES, comentarJa, definirNeco, acaoLigada } from "../acoes.js";
 
 let n = null;
 let padrao = null;
@@ -15,7 +15,11 @@ let modo = "normal";
 
 // "leve": só travessuras leves (não atrapalham escolher um card, ex.: durante a votação final). "normal": todas.
 export function setModo(m) { modo = m === "leve" ? "leve" : "normal"; }
-const sorteaveis = () => ACOES.filter((a) => a.travessura !== false && (modo === "normal" || a.leve));
+const sorteaveis = () => ACOES.filter((a) => a.travessura !== false && (modo === "normal" || a.leve) && acaoLigada(a.id));
+
+// Liga/desliga o modo caos inteiro (sem argumento, só diz se está ligado).
+let ligado = true;
+export function travessurasLigadas(v) { if (v !== undefined) ligado = !!v; return ligado; }
 
 // Comentário de vez em quando quando a pessoa marca algo.
 export function comentar() {
@@ -24,11 +28,12 @@ export function comentar() {
 }
 
 async function rodar() {
-  if (!pausado() && !rodando) {
+  if (ligado && !pausado() && !rodando && sorteaveis().length) {
     rodando = true;
     try {
       const principal = pesado(sorteaveis()).rodar(n);
-      if (modo === "normal" && chance(0.3)) pesado(sorteaveis().filter((a) => a.leve)).rodar(n).catch(() => {});
+      const leves = sorteaveis().filter((a) => a.leve);
+      if (modo === "normal" && leves.length && chance(0.3)) pesado(leves).rodar(n).catch(() => {});
       await principal;
     } catch (e) { console.warn(e); }
     rodando = false;

@@ -14,7 +14,7 @@ from PIL import Image
 
 NECO = Path(__file__).resolve().parent.parent / "public" / "assets" / "neco"
 ANIMS = ["idle", "walk", "entrance", "hit", "cats", "phone", "laser", "dive",
-         "aponta", "danca", "pulo", "balanca", "saltita", "vitoria"]
+         "aponta", "danca", "pulo", "balanca", "saltita", "vitoria", "brava", "comer"]
 
 # cartola 18 x 13: . vazio, P preto, C brilho, D dourado, O contorno
 CARTOLA = [

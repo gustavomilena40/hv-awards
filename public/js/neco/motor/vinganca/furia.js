@@ -21,7 +21,7 @@ export const subirFuria = () => gravar(Math.min(MAX_FURIA, furia() + 1));
 export const baixarFuria = () => gravar(Math.max(0, furia() - 1));
 
 export function mostrarFuria() {
-  const n = furia();
+  const n = estado.ligada ? furia() : 0;
   for (let i = 1; i <= MAX_FURIA; i++) document.body.classList.toggle(`furia-${i}`, n === i);
   document.body.classList.toggle("brava", n > 0);
   const neco = estado.neco;

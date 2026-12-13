@@ -35,13 +35,14 @@ export async function criarMotor({
   raiz.append(camada);
 
   const cenas = new Map(CENAS.map((c) => [c.id, c]));
+  const desligadas = new Set(); // ligar(id, false): a cena some do sorteio e rodar() recusa
   const rodando = { grande: null, mini: null };
   let ultima = null;
   let geracao = 0;
 
   function rodar(id, alvo, ctx = {}) {
     const cena = cenas.get(id);
-    if (!cena || pausado()) return null;
+    if (!cena || desligadas.has(id) || pausado()) return null;
     const slot = cena.mini ? "mini" : "grande";
     if (rodando[slot]) return null;
 
@@ -95,7 +96,8 @@ export async function criarMotor({
 
   const lista = ({ tags = [], exceto = [], maxMs = Infinity } = {}) =>
     [...cenas.values()].filter((c) =>
-      (!tags.length || tags.some((t) => c.tags?.includes(t))) && !exceto.includes(c.id) && (c.ms ?? 3000) <= maxMs);
+      (!tags.length || tags.some((t) => c.tags?.includes(t))) && !exceto.includes(c.id) && (c.ms ?? 3000) <= maxMs
+      && !desligadas.has(c.id));
 
   return {
     camada,
@@ -103,6 +105,12 @@ export async function criarMotor({
     // registra uma cena nova (ou troca uma com o mesmo id)
     registrar(cena) { cenas.set(cena.id, cena); },
     cenas: (filtro) => lista(filtro).map((c) => c.id),
+    // liga/desliga uma cena (ou todas com uma tag: ligar({ tag: "acao" }, false))
+    ligar(id, sim = true) {
+      const ids = typeof id === "string" ? [id] : [...cenas.values()].filter((c) => c.tags?.includes(id.tag)).map((c) => c.id);
+      ids.forEach((x) => (sim ? desligadas.delete(x) : desligadas.add(x)));
+    },
+    ligada: (id) => cenas.has(id) && !desligadas.has(id),
     ocupado: (mini = false) => !!rodando[mini ? "mini" : "grande"],
     rodar,
     // sorteia (com peso) entre as cenas com alguma das `tags`, sem repetir a última

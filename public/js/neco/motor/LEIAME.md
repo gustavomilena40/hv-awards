@@ -6,9 +6,25 @@
 > Peça nova entra como algo registrável, com tags, chave de ligar/desligar e sem saber de votação, card ou categoria.
 
 **Ainda acoplado (a desacoplar quando mexer):**
-- a vingança só funciona na Neco do header;
-- o modo caos (`travessuras/catalogo.js`) é global e usa uma Neco só;
-- as ações antigas recebem a Neco direto, em vez de receber a API do motor.
+- o modo caos (`travessuras/catalogo.js`) é um só para a página e usa uma Neco por vez;
+- as ações antigas recebem a Neco direto, em vez de receber a API do motor;
+- o cerco da vingança ainda é uma tela própria, e não uma cena do motor.
+
+## Liga / desliga
+
+| Peça | Como |
+|---|---|
+| Uma cena | `m.ligar("fofoca", false)` · `m.ligar("fofoca")` · `m.ligada("fofoca")` |
+| Todas as cenas de uma tag | `m.ligar({ tag: "voto" }, false)` |
+| Uma ação antiga | `ligarAcao("laser", false)`: sai do modo caos e das reações |
+| O modo caos inteiro | `travessurasLigadas(false)` |
+| A vingança inteira | `vingancaLigada(false)`: cutucar vira só a reação normal, sem pose brava |
+| A vingança numa Neco | `const v = plugarVinganca(neco, { gatilho, aoCutucar })` · `v.desligar()` |
+
+Sobre a vingança:
+- A Neco plugada por último é a que reage e fica brava.
+- Ao desplugar, a vingança volta para a Neco anterior. Por exemplo, o header pluga a dele, a votação pluga a apresentadora e, ao sair da votação, volta para a do header.
+- A fúria é uma só por navegador.
 
 Tudo que é Neco mora aqui, com uma porta só: `js/neco/motor/index.js`.
 Depende apenas de `js/engine/` e de `js/core/pausa.js`. Não conhece votação, card nem categoria.
@@ -18,7 +34,7 @@ CSS: `css/engine/sprite.css` e `css/neco/motor.css`. As ações antigas também 
 |---|---|---|
 | Personagens | `personagem.js`, `apresentadora.js` | A Neco do header e a apresentadora de cartola (as tiras `-cartola`). |
 | Ações | `acoes.js`, `travessuras/*` | Laser, horda, chuva, carimbo… O modo caos (`iniciarTravessuras`) sorteia uma a cada 6–14 s. |
-| Vingança | `vinganca/*` | Quando alguém cutuca a Neco demais, começa o cerco. |
+| Vingança | `vinganca/*` | Quando alguém cutuca a Neco demais, começa o cerco. Plugável em qualquer Neco (`plugarVinganca`). |
 | Cenas | `motor.js`, `ator.js`, `portal.js`, `alvo.js`, `cenas/*` | Necos saindo de portais em volta de um alvo: fofoca, visita, avião… |
 
 ## Usar numa página

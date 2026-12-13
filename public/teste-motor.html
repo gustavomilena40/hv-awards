@@ -18,7 +18,8 @@
 <ul id="saida"></ul>
 <div class="alvo" data-nome="Alan"></div>
 <script type="module">
-import { criarMotor, retangulo, motorDoSite, Neco, Apresentadora, ACOES, iniciarTravessuras, cutucada } from "./js/neco/motor/index.js";
+import { criarMotor, retangulo, motorDoSite, Neco, Apresentadora, ACOES, iniciarTravessuras, cutucada,
+  plugarVinganca, vingancaLigada, ligarAcao, acaoLigada, reacoesDeVoto, travessurasLigadas } from "./js/neco/motor/index.js";
 import { espera } from "./js/engine/rng.js";
 
 const saida = document.getElementById("saida");
@@ -104,6 +105,59 @@ await teste("porta única: personagens, ações, vingança e o motor do site com
   certo(acoes.includes("laser") && acoes.includes("carimbo") && !acoes.includes("m-fofoca"), `ações no motor: ${acoes}`);
   certo(site.cenas({ tags: ["voto"] }).includes("visita"), "cenas novas também");
   site.destruir();
+});
+
+await teste("cenas ligam e desligam", async () => {
+  m.ligar("fofoca", false);
+  certo(!m.rodar("fofoca", el) && !m.cenas().includes("fofoca") && !m.ligada("fofoca"), "fofoca desligada");
+  m.ligar({ tag: "voto" }, false);
+  certo(!m.sortear(el, { tags: ["voto"] }), "tag voto desligada");
+  m.ligar({ tag: "voto" });
+  m.ligar("fofoca");
+  const r = m.rodar("fofoca", el);
+  certo(r, "religou");
+  await r.fim;
+});
+
+await teste("ações e modo caos desligáveis", () => {
+  ligarAcao("carimbo", false);
+  certo(!acaoLigada("carimbo") && !reacoesDeVoto().some((a) => a.id === "carimbo"), "carimbo desligado");
+  ligarAcao("carimbo");
+  certo(reacoesDeVoto().some((a) => a.id === "carimbo"), "carimbo religado");
+  certo(travessurasLigadas() && !travessurasLigadas(false) && travessurasLigadas(true), "modo caos liga/desliga");
+});
+
+await teste("vingança plugável em qualquer Neco e desligável", async () => {
+  const antes = [localStorage.getItem("hv-furia"), localStorage.getItem("hv-furia-t")];
+  const fazer = () => {
+    const caixa = document.createElement("button");
+    caixa.innerHTML = `<div class="spr"></div><p></p>`;
+    document.body.append(caixa);
+    return new Neco(caixa, caixa.querySelector(".spr"), caixa.querySelector("p"));
+  };
+  const header = fazer(), ap = fazer();
+  localStorage.setItem("hv-furia", "1");
+  localStorage.setItem("hv-furia-t", Date.now());
+  let normais = 0;
+  const v1 = plugarVinganca(header, { aoCutucar: () => normais++ });
+  certo(header.repouso === "brava", "header brava com fúria");
+  const v2 = plugarVinganca(ap, { aoCutucar: () => normais++ });
+  certo(ap.repouso === "brava", "apresentadora brava (a plugada por último)");
+  vingancaLigada(false);
+  certo(ap.repouso === "idle", "desligada: sem pose brava");
+  for (let k = 0; k < 8; k++) ap.caixa.click();
+  certo(normais === 8 && !document.body.classList.contains("cercado"), "desligada: cutucar é só a reação normal");
+  vingancaLigada(true);
+  ap.caixa.click();
+  certo(normais === 9, "1º clique ligado ainda é normal");
+  v2.desligar();
+  certo(ap.repouso === "idle" && header.repouso === "brava", "desplugar volta pra Neco de antes");
+  v2.neco.caixa.click();
+  certo(normais === 9, "desplugada não conta clique");
+  v1.desligar();
+  header.caixa.remove(); ap.caixa.remove();
+  if (antes[0] === null) localStorage.removeItem("hv-furia"); else localStorage.setItem("hv-furia", antes[0]);
+  if (antes[1] === null) localStorage.removeItem("hv-furia-t"); else localStorage.setItem("hv-furia-t", antes[1]);
 });
 
 document.body.dataset.fim = falhas ? "falha" : "ok";

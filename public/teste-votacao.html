@@ -214,6 +214,27 @@ if (local && senha) {
     });
     localStorage.setItem("hv-modo-rapido", "1");
 
+    await teste("ensaio: a vingança também é da apresentadora (cutucar 5x → cerco → desculpa → brava de cartola)", async () => {
+      const w = await abrir("#ensaio");
+      const d = w.document;
+      w.localStorage.removeItem("hv-furia"); w.localStorage.removeItem("hv-furia-t");
+      await ate(() => d.querySelector(".ab-pular"), 4000, "abertura");
+      d.querySelector(".ab-pular").click();
+      await ate(() => d.querySelector(".passo"), 4000, "votação");
+      const ap = d.querySelector(".pc-neco");
+      for (let k = 0; k < 5; k++) ap.click();
+      await ate(() => d.body.classList.contains("cercado") && d.querySelector(".chefe"), 6000, "cerco começou");
+      await ate(() => d.querySelector(".desculpa") && !d.querySelector(".desculpa").hidden, 20000, "botão desculpa");
+      d.querySelector(".desculpa").click();
+      await ate(() => !d.querySelector(".cerco"), 8000, "cerco terminou");
+      certo(+w.localStorage.getItem("hv-furia") === 1, "fúria subiu");
+      await ate(() => d.querySelector(".pc-neco .spr").dataset.anim === "brava-cartola", 4000,
+        `apresentadora brava de cartola (${d.querySelector(".pc-neco .spr").dataset.anim})`);
+      w.localStorage.removeItem("hv-furia"); w.localStorage.removeItem("hv-furia-t");
+      // sai do jogo: a vingança volta pra Neco do header (desplugada da apresentadora)
+      w.location.hash = "";
+      await ate(() => !d.querySelector(".palco-cer"), 6000, "saiu do jogo");
+    });
     await teste("ensaio: abre na pré, simula envio, sem chamar a API", async () => {
       const w = await abrir("#ensaio");
       const d = w.document;

@@ -21,7 +21,7 @@ import { esc, meusEnvios, guardarEnvios } from "../core/util.js";
 import { pausar } from "../core/pausa.js";
 import { espera } from "../engine/rng.js";
 import { rodarRoteiro } from "../engine/roteiro.js";
-import { setModo, usarNeco, Apresentadora } from "../neco/motor/index.js";
+import { setModo, usarNeco, Apresentadora, plugarVinganca } from "../neco/motor/index.js";
 import { som } from "../engine/som.js";
 import { desfazer, avisoEnvioAnterior } from "../telas/envios.js";
 import { visualLigado } from "./modo.js";
@@ -60,6 +60,7 @@ export function desmontar() {
   a.controle?.cancelar();
   a.j.sair?.(null);
   a.figurantes?.parar();
+  a.vinganca?.desligar();
   pararReacoes();
   a.overlay?.remove();
   a.painel?.fechar();
@@ -138,11 +139,15 @@ export async function montar(main, ctx, finalistas, { ensaio = false } = {}) {
 
   // a apresentadora: a mesma class Neco, de cartola, no palco preso no topo
   const neco = new Apresentadora(palco, palco.querySelector(".spr"), palco.querySelector(".pc-balao"), { escala: () => 2 });
-  palco.querySelector(".pc-neco").onclick = () => {
-    neco.tocar("hit");
-    neco.falarJa("Burakkyua! Sem encostar na apresentadora!", 2200);
-    som("clique");
-  };
+  // a vingança também é dela enquanto estiver no palco (cutucar demais → cerco); desligada no desmontar
+  eu.vinganca = plugarVinganca(neco, {
+    gatilho: palco.querySelector(".pc-neco"),
+    aoCutucar: () => {
+      neco.tocar("hit");
+      if (!neco.timerFala) neco.falarJa("Burakkyua! Sem encostar na apresentadora!", 2200);
+      som("clique");
+    },
+  });
   usarNeco(neco);
   const jctx = { ...ctx, neco };
   const servico = ensaio ? servicoEnsaio(jctx) : servicoReal(jctx);

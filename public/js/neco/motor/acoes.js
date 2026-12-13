@@ -67,6 +67,11 @@ export const ACOES = [
 ];
 export const acao = (id) => ACOES.find((a) => a.id === id);
 
+// Liga/desliga uma ação (some do modo caos e das reações a voto). ligarAcao("laser", false)
+const desligadas = new Set();
+export function ligarAcao(id, sim = true) { sim ? desligadas.delete(id) : desligadas.add(id); }
+export const acaoLigada = (id) => !desligadas.has(id);
+
 export const COMENTARIOS = [
   "Boa escolha, nya!", "Sério isso?", "Essa é minha!", "Hmm, inútil!", "Nyaaa~",
   "Anotado no caderninho.", "Vou contar pro Holandês!", "Polêmico, nya…",
@@ -79,12 +84,14 @@ export function comentarJa(n) {
 }
 
 // Ações que servem de reação a um voto (aceitam alvo), menos as `exceto`.
-export const reacoesDeVoto = (exceto = []) => ACOES.filter((a) => a.alvo && a.voto !== false && !exceto.includes(a.id));
+export const reacoesDeVoto = (exceto = []) =>
+  ACOES.filter((a) => a.alvo && a.voto !== false && !exceto.includes(a.id) && acaoLigada(a.id));
 
 // Reação a um elemento escolhido (card, opção de voto): sorteia uma ação que aceita alvo.
 // exceto: ids a evitar (ex.: a última, pra não repetir). Devolve { id, fim } (fim = a promessa da ação).
 export function reagir(n, alvo, { exceto = [] } = {}) {
   const lista = reacoesDeVoto(exceto);
   const a = pesado(lista.length ? lista : reacoesDeVoto());
+  if (!a) return { id: null, fim: Promise.resolve() };
   return { id: a.id, fim: a.rodar(n, alvo) };
 }

@@ -70,7 +70,30 @@ function desenhar() {
     return ind ? `${esc(nomeDe(c, ind))} <b>${n}</b>` : "–";
   };
 
-  $("#corpo").innerHTML = `
+  // no celular: um cartão por lançamento (a tabela de 30 colunas não cabe) + os totais em lista
+  const nomeItem = (c, i) => rodada === "pre" ? topo(c) : `${topo(c)} → <b>${esc(nomeDe(c, i))}</b>`;
+  const ordemTotais = [...colunas].sort((a, b) => (rodada === "pre" ? totais[b] - totais[a] : 0));
+  const cartoes = `
+    <div class="tab-cartoes">
+      <ol class="cartoes">
+        ${linhas.map((e) => {
+          const orig = rep.get(e.envio);
+          const n = dados.indexOf(e);
+          return `<li class="cartao-envio ${orig ? "rep" : ""}"><label>
+            <input type="checkbox" class="sel-envio" value="${e.envio}">
+            <span class="ce-topo"><b>#${dados.length - n}</b> ${hora(e.quando)} · ${e.itens.length} ite${e.itens.length === 1 ? "m" : "ns"}</span>
+            ${orig ? `<span class="ce-rep">igual ao de ${hora(orig)}</span>` : ""}
+          </label>
+          <ul class="ce-itens">${e.itens.map(([c, i]) => `<li>${nomeItem(c, i)}</li>`).join("")}</ul></li>`;
+        }).join("")}
+      </ol>
+      <details class="ce-totais" open>
+        <summary>${rodada === "pre" ? "Total por categoria" : "Mais votado por categoria"}</summary>
+        <ol>${ordemTotais.map((c) => `<li><span>${topo(c)}</span><b>${total(c)}</b></li>`).join("")}</ol>
+      </details>
+    </div>`;
+
+  $("#corpo").innerHTML = cartoes + `
     <div class="tab-rolagem">
       <table class="tabela ${rodada}">
         <thead><tr>
@@ -86,7 +109,7 @@ function desenhar() {
             const orig = rep.get(e.envio);
             const n = dados.indexOf(e);
             return `<tr class="${orig ? "rep" : ""}">
-              <td class="fixa sel"><input type="checkbox" value="${e.envio}"></td>
+              <td class="fixa sel"><input type="checkbox" class="sel-envio" value="${e.envio}"></td>
               <td class="fixa num">${dados.length - n}</td>
               <td class="fixa quando">${hora(e.quando)}${orig ? `<em>igual ao de ${hora(orig).slice(6)}</em>` : ""}</td>
               <td class="qtd">${e.itens.length}</td>
@@ -104,13 +127,18 @@ function desenhar() {
       </table>
     </div>`;
 
-  const caixas = [...document.querySelectorAll("tbody input")];
+  // a mesma marcação nas duas vistas (tabela e cartões)
+  const caixas = [...document.querySelectorAll(".sel-envio")];
   $("#todos").onchange = (ev) => { caixas.forEach((c) => (c.checked = ev.target.checked)); botao(); };
-  caixas.forEach((c) => (c.onchange = () => { confirmando = false; botao(); }));
+  caixas.forEach((c) => (c.onchange = () => {
+    caixas.filter((x) => x.value === c.value).forEach((x) => (x.checked = c.checked));
+    confirmando = false;
+    botao();
+  }));
   botao();
 }
 
-function marcados() { return [...document.querySelectorAll("tbody input:checked")].map((c) => c.value); }
+function marcados() { return [...new Set([...document.querySelectorAll(".sel-envio:checked")].map((c) => c.value))]; }
 
 function botao() {
   const b = $("#cancelar");

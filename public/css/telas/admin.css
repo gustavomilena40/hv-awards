@@ -40,7 +40,7 @@
 .envios-box summary { cursor: pointer; color: var(--dourado); font-weight: 700; }
 .abas { display: flex; gap: 8px; margin: 10px 0; }
 .abas .ativa { background: var(--roxo); border-color: var(--dourado); }
-.envios { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; }
+.envios { list-style: none; margin: 0; padding: 0; }
 .envios li { padding: 8px 4px; border-bottom: 1px solid var(--borda); }
 .envios li.rep { background: rgba(255, 79, 58, .08); }
 .envios label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
@@ -48,5 +48,6 @@
 .envios em { color: var(--laser); font-style: normal; font-size: 12px; margin-left: 6px; }
 .envios small { display: block; color: var(--texto-2); font-size: 12px; line-height: 1.35; margin-top: 2px; }
 .perigoso { border-color: var(--laser) !important; color: var(--laser); }
-.link-tabela { display: inline-block; margin-top: 8px; text-decoration: none; }
+.link-tabela { display: inline-block; margin-top: 8px; padding: 8px 16px; text-decoration: none; color: var(--texto); }
+.link-tabela:hover { color: var(--dourado); }
 .link-tabela-mini { color: var(--dourado); font-weight: 700; }

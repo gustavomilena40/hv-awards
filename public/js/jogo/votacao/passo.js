@@ -8,6 +8,7 @@
 
 import { esc } from "../../core/util.js";
 import { cardHtml } from "./card.js";
+import { partes } from "./etapas.js";
 import { ligarBusca } from "./busca.js";
 import { reagirAoVoto, reagirASelecao } from "./reacoes.js";
 import { abrirZoom } from "./zoom.js";
@@ -17,7 +18,10 @@ export function passo(el, j) {
   const { etapas, ctx, painel, coment } = j;
   const { i, cat, total } = etapas;
   const opcoes = etapas.opcoes(cat);
+  // Categoria múltipla (Pulchaverso): cada toque liga/desliga um card; sel = "id1,id2" (ou null).
+  const multi = etapas.multipla(cat);
   let sel = etapas.escolha(cat) ?? null;
+  const marcados = () => new Set(sel ? partes(sel) : []);
   const pct = Math.round((i / total) * 100);
   const show = j.visual && !j.rapido;
   const titulo = etapas.titulo(cat);
@@ -31,13 +35,14 @@ export function passo(el, j) {
         </div>
         <div class="progresso" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${i}"><span style="--p:${pct}%"></span></div>
         <div class="marquise"><h2 id="passo-tit" class="passo-tit" tabindex="-1">${esc(titulo)}</h2></div>
+        ${multi ? `<p class="passo-multi">Vale votar em quantos quiser, nya! Os mais votados fazem o ranking.</p>` : ""}
       </div>
       <div class="busca">
         <input type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar pelo nome" aria-label="Buscar indicado pelo nome">
         <button type="button" class="busca-limpa" aria-label="Limpar busca" hidden>×</button>
       </div>
       <div class="cv-grade${sel ? " tem-sel" : ""}" role="group" aria-label="Indicados de ${esc(titulo)}">
-        ${opcoes.map((m) => cardHtml(m, m.id === sel)).join("")}
+        ${opcoes.map((m) => cardHtml(m, marcados().has(m.id))).join("")}
       </div>
       <p class="vazio" hidden>Ninguém com esse nome, nya</p>
       <div class="barra barra-passo">
@@ -68,12 +73,25 @@ export function passo(el, j) {
   grade.addEventListener("pointerdown", mostrarTudo, { once: true });
 
   function marcar(ind) {
-    sel = ind;
-    for (const c of cards) c.setAttribute("aria-pressed", c.dataset.ind === sel);
+    sel = ind || null;
+    const ids = marcados();
+    for (const c of cards) c.setAttribute("aria-pressed", ids.has(c.dataset.ind));
+    if (multi) confirmar.textContent = ids.size > 1 ? `Votar nos ${ids.size}!` : "Esse é meu voto!";
     grade.classList.toggle("tem-sel", !!sel);
     confirmar.disabled = !sel;
   }
   marcar(sel);
+  // liga/desliga um card (na múltipla) ou troca a escolha (nas outras); devolve se ficou marcado
+  function alternar(id) {
+    if (!multi) { marcar(sel === id ? null : id); return !!sel; }
+    const ids = marcados();
+    const ligou = !ids.delete(id);
+    if (ligou) ids.add(id);
+    // na ordem dos cards
+    marcar(opcoes.map((m) => m.id).filter((x) => ids.has(x)).join(","));
+    return ligou;
+  }
+  let ultimo = null;
 
   return new Promise((resolver) => {
     const ir = (prox) => { gatilhos.parar(); resolver(prox); };
@@ -88,15 +106,15 @@ export function passo(el, j) {
 
     cards.forEach((c) => {
       c.addEventListener("click", () => {
-        marcar(sel === c.dataset.ind ? null : c.dataset.ind);
-        if (sel) {
+        if (alternar(c.dataset.ind)) {
+          ultimo = c;
           gatilhos.selecionou();
           if (j.visual) reagirASelecao(c, { rapido: j.rapido });
         }
       });
       // toque duplo na foto do Pulchaverso: zoom (e o card fica selecionado)
       const lupa = c.parentElement?.querySelector(".cv-lupa");
-      if (lupa) c.addEventListener("dblclick", () => { marcar(c.dataset.ind); abrirZoom(lupa.dataset.zoom, lupa.dataset.nome, lupa); });
+      if (lupa) c.addEventListener("dblclick", () => { if (!marcados().has(c.dataset.ind)) alternar(c.dataset.ind); abrirZoom(lupa.dataset.zoom, lupa.dataset.nome, lupa); });
     });
     grade.addEventListener("click", (e) => {
       const lupa = e.target.closest(".cv-lupa");
@@ -106,7 +124,7 @@ export function passo(el, j) {
 
     confirmar.onclick = () => {
       if (!sel) return;
-      const card = cards.find((c) => c.dataset.ind === sel);
+      const card = (multi && ultimo?.getAttribute("aria-pressed") === "true" && ultimo) || cards.find((c) => marcados().has(c.dataset.ind));
       etapas.escolher(cat, sel);
       if (j.visual) momento(card, { leve: j.rapido });
       // a piada (mesmo indicado de novo) tem prioridade sobre o comentário e a reação
@@ -133,6 +151,8 @@ export function passo(el, j) {
       if (k < 0) return;
       if (e.key === "Enter") {
         e.preventDefault();
+        // na múltipla o Enter só liga/desliga; o botão grava
+        if (multi) { alternar(visiveis[k].dataset.ind); return; }
         marcar(visiveis[k].dataset.ind);
         confirmar.click();
         return;

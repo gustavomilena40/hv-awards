@@ -31,6 +31,7 @@ NOMES = {
     "gus necoa rc": "Gus Neco-Arc", "nic tchola": "Nic", "paukla": "Paula",
     "pulcha eelfantão comendo um patrão": "Pulcha elefantão comendo um patrão",
     "encontro multivesão pulchaverso": "Encontro multiversão Pulchaverso",
+    "paula x nexo": "Paula X Neco", "zé": "Zé", "guilão": "Guilão",
 }
 
 

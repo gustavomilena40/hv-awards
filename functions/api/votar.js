@@ -1,5 +1,5 @@
 import { ID, apagarEnvios, corpo, erro, json, lerEstado, listaEnvios } from "../../lib/servidor.js";
-import { indicadosDe, oficiais } from "../../public/js/core/config.js";
+import { ehMultipla, indicadosDe, oficiais } from "../../public/js/core/config.js";
 
 export async function onRequestPost({ request, env }) {
   const b = await corpo(request);
@@ -10,14 +10,16 @@ export async function onRequestPost({ request, env }) {
   if (estado.fase !== "aberta") return erro("A votação não está aberta.", 409);
   const finalistas = oficiais(estado.finalistas);
 
-  if (!Array.isArray(votos) || votos.length < 1 || votos.length > finalistas.length) return erro("Votos inválidos.");
+  if (!Array.isArray(votos) || votos.length < 1 || votos.length > finalistas.reduce((n, c) => n + (ehMultipla(c) ? indicadosDe(c).length : 1), 0)) return erro("Votos inválidos.");
   const vistas = new Set();
   for (const v of votos) {
     const { categoria, indicado } = v ?? {};
     if (typeof categoria !== "string" || !ID.test(categoria) || !finalistas.includes(categoria)) return erro("Categoria inválida.");
     if (typeof indicado !== "string" || !ID.test(indicado) || !indicadosDe(categoria).some((m) => m.id === indicado)) return erro("Indicado inválido.");
-    if (vistas.has(categoria)) return erro("Categoria repetida.");
-    vistas.add(categoria);
+    // categoria múltipla: vários indicados, cada um uma vez; as outras: um voto só
+    const chave = ehMultipla(categoria) ? `${categoria}/${indicado}` : categoria;
+    if (vistas.has(chave)) return erro("Categoria repetida.");
+    vistas.add(chave);
   }
 
   const envio = crypto.randomUUID();

@@ -2,11 +2,28 @@
 // O rascunho ({categoria: indicado}) é gravado a cada confirmação, pra recarregar a página sem perder nada.
 // Escolhas de categorias que não estão mais nas finalistas (ou indicados que sumiram) são descartadas.
 
-import { categoria } from "../../core/config.js";
+import { categoria, ehMultipla } from "../../core/config.js";
+
+// Categoria múltipla (Pulchaverso): a escolha é "id1,id2,..." (ids não têm vírgula), assim o rascunho
+// e o painel continuam {categoria: string}; no payload cada id vira uma linha.
+export const partes = (ind) => String(ind).split(",").filter(Boolean);
 
 export function criarEtapas(cats, { opcoesDe, armazem = localStorage, chave = "hv-rascunho-final" }) {
   const escolhas = new Map();
-  const valido = (cat, ind) => cats.includes(cat) && opcoesDe(cat).some((m) => m.id === ind);
+  const existe = (cat, id) => opcoesDe(cat).some((m) => m.id === id);
+  const valido = (cat, ind) => {
+    if (!cats.includes(cat) || typeof ind !== "string") return false;
+    if (!ehMultipla(cat)) return existe(cat, ind);
+    const ids = partes(ind);
+    return ids.length > 0 && new Set(ids).size === ids.length && ids.every((id) => existe(cat, id));
+  };
+  // várias escolhas viram um indicado só pra mostrar: nomes juntos e a foto do primeiro
+  function indicado(cat, ind) {
+    const um = (id) => opcoesDe(cat).find((m) => m.id === id);
+    if (!ehMultipla(cat) || !String(ind).includes(",")) return um(ind);
+    const ms = partes(ind).map(um).filter(Boolean);
+    return ms.length ? { ...ms[0], id: ind, nome: ms.map((m) => m.nome).join(", ") } : undefined;
+  }
 
   function gravar() {
     if (escolhas.size) armazem.setItem(chave, JSON.stringify(Object.fromEntries(escolhas)));
@@ -29,7 +46,8 @@ export function criarEtapas(cats, { opcoesDe, armazem = localStorage, chave = "h
     titulo: (cat) => categoria(cat)?.titulo ?? cat,
     grupo: (cat) => categoria(cat)?.grupo ?? "",
     opcoes: opcoesDe,
-    indicado: (cat, ind) => opcoesDe(cat).find((m) => m.id === ind),
+    indicado,
+    multipla: ehMultipla,
     escolha: (cat) => escolhas.get(cat),
     // Confirma (ind) ou pula (null) a categoria e grava o rascunho.
     escolher(cat, ind) {
@@ -49,7 +67,7 @@ export function criarEtapas(cats, { opcoesDe, armazem = localStorage, chave = "h
       this.i = Math.min(ultima + 1, cats.length - 1);
       return ultima + 1 >= cats.length;
     },
-    payload: () => [...escolhas].map(([categoria, indicado]) => ({ categoria, indicado })),
+    payload: () => [...escolhas].flatMap(([categoria, ind]) => partes(ind).map((indicado) => ({ categoria, indicado }))),
     paraObjeto: () => Object.fromEntries(escolhas),
     apagarRascunho() { armazem.removeItem(chave); },
     gravar,

@@ -10,25 +10,32 @@ export const MEMBROS = [
   {"id": "alan", "nome": "Alan", "foto": "assets/membros/alan.jpg"},
   {"id": "andressa", "nome": "Andressa", "foto": "assets/membros/andressa.jpg"},
   {"id": "boleo", "nome": "Boleo", "foto": "assets/membros/boleo.jpg"},
+  {"id": "camelcase", "nome": "_CAMELCASE)", "foto": "assets/membros/camelcase.jpg"},
   {"id": "caminhao", "nome": "Caminhão", "foto": "assets/membros/caminhao.jpg"},
   {"id": "chagas", "nome": "Chagas", "foto": "assets/membros/chagas.jpg"},
   {"id": "esu", "nome": "Esu", "foto": "assets/membros/esu.jpg"},
   {"id": "fran", "nome": "Fran", "foto": "assets/membros/fran.jpg"},
   {"id": "geo-namorado-da-paula", "nome": "Geo namorado da paula", "foto": "assets/membros/geo-namorado-da-paula.jpg"},
   {"id": "gui-rola-fina", "nome": "Gui rola fina", "foto": "assets/membros/gui-rola-fina.jpg"},
+  {"id": "guilao", "nome": "Guilão", "foto": "assets/membros/guilao.jpg"},
   {"id": "gus-necoa-rc", "nome": "Gus Neco-Arc", "foto": "assets/membros/gus-necoa-rc.jpg"},
+  {"id": "ian", "nome": "Ian", "foto": "assets/membros/ian.jpg"},
   {"id": "isaac", "nome": "Isaac", "foto": "assets/membros/isaac.jpg"},
+  {"id": "iury", "nome": "Iury", "foto": "assets/membros/iury.jpg"},
+  {"id": "jpg", "nome": "JPG", "foto": "assets/membros/jpg.jpg"},
   {"id": "jv", "nome": "JV", "foto": "assets/membros/jv.jpg"},
   {"id": "lopes", "nome": "Lopes", "foto": "assets/membros/lopes.jpg"},
   {"id": "naike", "nome": "Naike", "foto": "assets/membros/naike.jpg"},
   {"id": "nic-tchola", "nome": "Nic", "foto": "assets/membros/nic-tchola.jpg"},
   {"id": "paukla", "nome": "Paula", "foto": "assets/membros/paukla.jpg"},
+  {"id": "pedrusto", "nome": "Pedrusto", "foto": "assets/membros/pedrusto.jpg"},
   {"id": "picaro", "nome": "Picaro", "foto": "assets/membros/picaro.jpg"},
   {"id": "pulcha", "nome": "Pulcha", "foto": "assets/membros/pulcha.jpg"},
   {"id": "rania", "nome": "Rania", "foto": "assets/membros/rania.jpg"},
   {"id": "ric", "nome": "Ric", "foto": "assets/membros/ric.jpg"},
   {"id": "saulo", "nome": "Saulo", "foto": "assets/membros/saulo.jpg"},
   {"id": "viska", "nome": "Viska", "foto": "assets/membros/viska.jpg"},
+  {"id": "ze", "nome": "Zé", "foto": "assets/membros/ze.jpg"},
 ];
 
 export const CANDIDATAS = [
@@ -90,7 +97,7 @@ export const INDICADOS_PROPRIOS = {
     {"id": "myn-porco", "nome": "Myn porco", "foto": "assets/pulchaverso/myn-porco.jpg", "zoom": "assets/pulchaverso/grande/myn-porco.jpg"},
     {"id": "pastor", "nome": "Pastor", "foto": "assets/pulchaverso/pastor.jpg", "zoom": "assets/pulchaverso/grande/pastor.jpg"},
     {"id": "paula-x-neco-a-vinganca", "nome": "Paula x neco a vingança", "foto": "assets/pulchaverso/paula-x-neco-a-vinganca.jpg", "zoom": "assets/pulchaverso/grande/paula-x-neco-a-vinganca.jpg"},
-    {"id": "paula-x-nexo", "nome": "Paula x nexo", "foto": "assets/pulchaverso/paula-x-nexo.jpg", "zoom": "assets/pulchaverso/grande/paula-x-nexo.jpg"},
+    {"id": "paula-x-nexo", "nome": "Paula X Neco", "foto": "assets/pulchaverso/paula-x-nexo.jpg", "zoom": "assets/pulchaverso/grande/paula-x-nexo.jpg"},
     {"id": "pulcha-criaturinha", "nome": "Pulcha criaturinha", "foto": "assets/pulchaverso/pulcha-criaturinha.jpg", "zoom": "assets/pulchaverso/grande/pulcha-criaturinha.jpg"},
     {"id": "pulcha-devorador-de-mundos", "nome": "Pulcha devorador de mundos", "foto": "assets/pulchaverso/pulcha-devorador-de-mundos.jpg", "zoom": "assets/pulchaverso/grande/pulcha-devorador-de-mundos.jpg"},
     {"id": "pulcha-eelfantao-comendo-um-patrao", "nome": "Pulcha elefantão comendo um patrão", "foto": "assets/pulchaverso/pulcha-eelfantao-comendo-um-patrao.jpg", "zoom": "assets/pulchaverso/grande/pulcha-eelfantao-comendo-um-patrao.jpg"},
@@ -110,13 +117,15 @@ export const INDICADOS_PROPRIOS = {
 
 // Categorias extras: fora da pré-votação, sempre entram na votação final (no fim).
 export const EXTRAS = [
-  { id: "melhor-pulcha", titulo: "Membro mais forte do Pulchaverso", grupo: "Extra" },
+  // multipla: vota em quantos quiser (cada um vira uma linha do envio; o placar vira o ranking)
+  { id: "melhor-pulcha", titulo: "Membro mais forte do Pulchaverso", grupo: "Extra", multipla: true },
 ];
 
 // Categorias da votação final: as finalistas da pré + as extras.
 export const oficiais = (finalistas) => [...finalistas, ...EXTRAS.map((c) => c.id)];
 
 export const categoria = (id) => CANDIDATAS.find((c) => c.id === id) ?? EXTRAS.find((c) => c.id === id);
+export const ehMultipla = (id) => !!categoria(id)?.multipla;
 // Opções meme por categoria (somadas aos indicados). ids com prefixo "meme-", que caibam em /^[a-z0-9-]{1,40}$/.
 // Sem foto, a opção usa FOTO_MEME (a Neco). Exemplo:
 //   "vilao-do-ano": [

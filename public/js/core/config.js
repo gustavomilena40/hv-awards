@@ -82,11 +82,12 @@ export const CANDIDATAS = [
 // Indicados próprios de uma categoria (texto livre). Sem entrada aqui, vale MEMBROS.
 // Ex.: "briga-do-ano": [{ id: "briga-do-churrasco", nome: "A briga do churrasco" }],
 export const INDICADOS_PROPRIOS = {
-  // as 3 brigas que o grupo escolheu (fotos: public/assets/brigas, as duas pessoas lado a lado)
+  // as brigas que o grupo escolheu (fotos: public/assets/brigas, os lados lado a lado; desc: do que foi a briga)
   "briga-do-ano": [
-    { id: "jv-x-chagas", nome: "JV x Chagas", foto: "assets/brigas/jv-x-chagas.jpg" },
-    { id: "nic-x-esu", nome: "Nic x Esu", foto: "assets/brigas/nic-x-esu.jpg" },
-    { id: "hv-x-isaac", nome: "HV x Isaac", foto: "assets/brigas/hv-x-isaac.jpg" },
+    { id: "jv-x-chagas", nome: "JV x Chagas", desc: "Quem é mais fudido", foto: "assets/brigas/jv-x-chagas.jpg" },
+    { id: "nic-x-esu", nome: "Nic x Esu", desc: "Mãe solteira", foto: "assets/brigas/nic-x-esu.jpg" },
+    { id: "hv-x-isaac", nome: "HV x Isaac", desc: "O relacionamento abusivo dele", foto: "assets/brigas/hv-x-isaac.jpg" },
+    { id: "nic-x-isaac-paula", nome: "Nic x Isaac e Paula", desc: "Ter veículo", foto: "assets/brigas/nic-x-isaac-paula.jpg" },
   ],
   // "drama-de-relacionamento": [],
   // Gerado por: python tools/build_fotos.py ../Pulchaverso pulchaverso --grande 900 (zoom = foto grande, só no zoom)

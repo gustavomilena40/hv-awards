@@ -190,3 +190,6 @@ body.calma .figurantes { display: none; }
 .quem .cv-grade { text-align: left; }
 .quem-linha { margin: 4px 0 10px; text-align: center; font-size: 14px; }
 .quem-linha .link { background: none; border: 0; padding: 0; color: var(--dourado); text-decoration: underline; font: inherit; cursor: pointer; }
+
+/* descrição curta embaixo do nome (ex.: do que foi a briga) */
+.cv .cv-desc { display: block; margin-top: 2px; font-size: 12px; line-height: 1.25; font-weight: 500; opacity: .8; }

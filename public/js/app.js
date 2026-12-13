@@ -12,7 +12,7 @@ import * as pre from "./telas/pre.js";
 import * as voto from "./telas/voto.js";
 import * as revelacao from "./telas/revelacao.js";
 import * as jogo from "./jogo/index.js";
-import { ehEnsaio, forcado } from "./jogo/modo.js";
+import { ehEnsaio, forcado, tokens } from "./jogo/modo.js";
 
 // Na fase "aberta", a votação final nova (jogo/) no lugar da lista antiga (telas/voto.js).
 // TODO Gustavo: confirmar a troca. Com false, a nova só aparece com #jogo ou hv-forcar-jogo=1.
@@ -21,6 +21,11 @@ const JOGO_NA_FINAL = true;
 // O #ensaio, o admin (estatueta) e o servidor local continuam normais. Pra liberar: false e publicar.
 const EM_CONSTRUCAO = true;
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
+// Passagem secreta pro Gustavo testar o site de verdade: o link #real, ou 5 toques no título "Palco em construção".
+// Fica lembrado neste aparelho (hv-ver-real); #fechar apaga.
+if (tokens().has("real")) localStorage.setItem("hv-ver-real", "1");
+if (tokens().has("fechar")) localStorage.removeItem("hv-ver-real");
+const verReal = () => localStorage.getItem("hv-ver-real") === "1";
 
 const $ = (s) => document.querySelector(s);
 const main = $("#tela");
@@ -74,11 +79,19 @@ async function recarregar() {
   jogo.desmontar();
   // Ensaio pro Gustavo revisar: monta a votação final com uma amostra, em qualquer fase, sem chamar a API.
   if (ehEnsaio()) return jogo.montar(main, ctx, jogo.amostraEnsaio(), { ensaio: true });
-  if (EM_CONSTRUCAO && !LOCAL) {
+  if (EM_CONSTRUCAO && !LOCAL && !verReal()) {
     ctx.header("Em construção", "O palco da votação final ainda está sendo montado.");
-    return ctx.aviso("Palco em construção 🔨",
+    ctx.aviso("Palco em construção 🔨",
       "A Neco ainda está pendurando as cortinas e afinando os tambores. Volta daqui a pouco que a votação abre aqui mesmo.",
       "Martelando, nya!");
+    let toques = 0, janela;
+    main.querySelector(".aviso h2").addEventListener("click", () => {
+      toques++;
+      clearTimeout(janela);
+      janela = setTimeout(() => (toques = 0), 3000);
+      if (toques >= 5) { localStorage.setItem("hv-ver-real", "1"); recarregar(); }
+    });
+    return;
   }
   let e;
   try {
